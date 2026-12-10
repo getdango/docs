@@ -132,6 +132,8 @@ Show server status, resource usage (CPU, RAM, disk), service health, DuckDB size
 dango remote status
 ```
 
+When `dango-web` is `inactive` or `failed`, the output says the site is stopped (the web app, dashboards and scheduled syncs are down) and gives the command that starts it: `dango remote repair`. If a push, restore or backup may still be running, it says so first, because restarting in the middle would interrupt it.
+
 ---
 
 ### dango remote logs

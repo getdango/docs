@@ -117,7 +117,11 @@ dango backup restore /path/to/archive.tar.gz
 3. The archive is extracted, restoring all project files and database state.
 4. Restart services manually with `dango start`.
 
-The restore refuses, before changing anything, while Dango is running for the project ("Stop Dango first (`dango stop`), then run the restore again. Nothing was restored."), while a sync or dbt run holds the project lock, and for an archive that contains links or special files. It restores only members of the archive: `.env` and `.dlt/secrets.toml` are never restored, and `.dango/cloud.yml` (your deployment ids) is never overwritten, even by an older archive that contains it. Stale database WAL files are removed, and an `auth.yml` that would switch authentication off is not restored on a server. Restore only archives you made yourself.
+The restore refuses, before changing anything, while Dango is running for the project ("Stop Dango first (`dango stop`), then run the restore again. Nothing was restored."), while a sync or dbt run holds the project lock, while a sync of any source is running (the message names the source and the process, and ends "Wait for it to finish (or stop that process), then run the restore again. Nothing was restored."), and for an archive that contains links or special files. It restores only members of the archive: `.env` and `.dlt/secrets.toml` are never restored, and `.dango/cloud.yml` (your deployment ids) is never overwritten, even by an older archive that contains it. Stale database WAL files are removed, and an `auth.yml` that would switch authentication off is not restored on a server. Restore only archives you made yourself.
+
+A restore holds every source's sync lock until it ends, so a sync started during a restore is refused ("Source '<name>' was not synced: a `dango backup restore` is running ... Nothing was loaded or changed. Run it again when that has finished."). A sync that has finished loading and is only doing follow-up work (staging cleanup, model generation) holds no source lock and is not covered by this check.
+
+When the restore brings back the warehouse, Dango moves dlt's local pipeline state aside and warns that the next sync can load duplicate rows: without that state an incremental source starts from the beginning, so an append-type table can get rows it already holds (merge and replace sources are not duplicated). After the next sync, check the affected tables for repeated keys. If a restore is killed part-way, a marker makes every sync of the project fail with the restore command to run again.
 
 ```bash
 dango backup restore .dango/backups/pre-restore-20260819_091500.tar.gz
@@ -524,6 +528,18 @@ dango upgrade --version 1.2.3 -y
 ```
 
 Restart services with `dango start` after upgrading.
+
+What `dango upgrade` does, in order:
+
+1. Asks PyPI for the latest version every time (it no longer reuses a lookup made up to 24 hours earlier). If PyPI cannot be reached the command fails and asks you to pass `--version X.Y.Z`. If you already have that version it says "Already at version" and stops. A lower version is shown as a downgrade.
+2. Checks that pip works and warns when less than 200 MB of disk is free.
+3. Asks for confirmation (skipped with `--yes`).
+4. Makes a safety copy of the `.dango` databases and `.yml` files in `.dango/backups/pre-upgrade-<timestamp>/` (the newest three copies are kept). If the copy cannot be made, the upgrade stops and nothing is changed. The Metabase administrator password is left out of the copy; a `metabase.yml` that cannot be safely copied is left out with a warning.
+5. Installs the version with pip for the Python that runs Dango, then runs pending database migrations. If a migration fails, the package stays upgraded; the message names the safety copy, and `dango migrate run` retries.
+
+On Windows, `dango.exe` cannot be replaced while it is running. If pip reports "Access is denied", the command prints the steps: `dango stop`, close other Dango windows, run the printed `pip install` from a new terminal, then `dango start` (which applies pending migrations). A certificate error from pip prints certificate guidance. `dango upgrade` and `dango backup restore` work on projects that have a `.dango/metabase.yml` on Windows (they used to stop with an error). Safety copies in `.dango/backups` are not listed as old backups by the warning about backups that hold secrets.
+
+If an older Metabase credential has to be secured, `dango upgrade` says it will be done on the next `dango start`.
 
 ---
 

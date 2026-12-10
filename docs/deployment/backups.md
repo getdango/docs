@@ -289,6 +289,24 @@ A successful restore prints `Restore complete.`, any warnings the restore produc
 
 A Spaces backup name may contain only alphanumeric characters, hyphens, underscores, and dots.
 
+### Restore and running syncs
+
+A server restore (`dango remote backup restore`, `dango remote rollback`) takes every source's sync lock on the server before it stops or changes anything, and holds the locks until the project files are written.
+
+- If a sync is running on the server, the restore stops, changes nothing, and names the source and the process: `On the server: A sync of '<source>' is running (process <id>, started <time>). Wait for it to finish (or stop that process), then run the restore again. Nothing was restored.` Wait for the sync to finish, then run the restore again.
+- A sync started while the restore runs is refused for that source and loads nothing; run it again when the restore has ended.
+- The locks are let go if the restore fails or your connection drops.
+- A server whose Dango is older than 1.0.15 has no sync locks: the restore runs as before and warns that running syncs could not be checked. If one ran during the restore, rows can be missing for good: run `dango sync <source> --full-refresh` for that source. A restore of a Spaces backup uses the server's own code, so it checks only once the server is upgraded.
+- A sync that has finished loading and is only doing follow-up work (staging cleanup, model generation) holds no source lock and is not covered by this check.
+
+After a restore brings back the warehouse, Dango warns that the next sync can load duplicate rows (see [`dango backup restore`](../cli/other-commands.md#dango-backup-restore)).
+
+### If your computer drops out of a restore
+
+A restore, rollback, push or backup stops the web app and Metabase on the server and starts them again at the end. If your computer goes to sleep, the terminal closes or the network drops part-way, the server starts them again by itself about 10 minutes after the last progress, once no Dango step is still running there (it waits up to 2 hours for a long step). If that safety timer cannot be set up, the command says so and names `dango remote repair`.
+
+If your computer was only asleep and wakes after the server started the site again, the command stops before its next step and says so, instead of copying files under the running site; a backup finished during that pause is not kept. A restore stopped this way may be only partly applied (for example the project files restored but not Metabase). Run `dango remote status`, then run the command again.
+
 ### Restore refuses when Metabase has no volume
 
 An archive that holds Metabase data is refused, before anything is stopped or changed, if the server has no Metabase Docker volume to put it in (for example on a server that has never started Metabase). The message is:
