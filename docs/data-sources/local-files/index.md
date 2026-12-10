@@ -34,6 +34,12 @@ That's it. Dango detects new files, infers the schema, and loads them into DuckD
 
 DuckDB's `auto` readers handle delimiter detection, type inference, and header detection automatically. No format configuration needed in most cases.
 
+Only the five extensions above are loaded. A tab- or pipe-separated file is read if it is named `.csv` (the delimiter is detected); files named `.tsv` or `.psv` are skipped with a note. The extension is matched without regard to letter case (`DATA.CSV` is a CSV file), but see [File Pattern Matching](#file-pattern-matching) for how the pattern itself is matched.
+
+CSV files must be UTF-8 (a UTF-8 byte-order mark is fine). In Excel, use **Save As > CSV UTF-8 (Comma delimited)**. The plain "CSV (Comma delimited)" choice on Windows uses the Windows code page and fails with "the file is not UTF-8 encoded (convert it to UTF-8 and sync again)". "Unicode Text" (UTF-16) files are not read.
+
+A CSV row with fewer fields than the header gets empty values for the missing fields. A row with more fields than the header fails that file. A CSV file that holds only blank lines counts as a file with no rows.
+
 !!! tip "Mixed formats"
     A single source can contain files of different formats. Dango reads each file with the appropriate reader based on its extension. All files load into the same source schema.
 
@@ -92,6 +98,15 @@ sources:
 
 Files that don't match the pattern are ignored during sync.
 
+Details of how a pattern is matched:
+
+- **`**` reaches every level.** `**/*.csv` matches CSV files in the source folder and in folders at any depth below it. A pattern that ends in `**` matches every file below the folder. Use `*/*.csv` to match only files exactly one folder down (before 1.0.15, `**` matched one level of folders only and not the folder itself).
+- **Letter case follows the operating system.** On macOS and Linux file names and patterns are case-sensitive, so `*.csv` does not match `DATA.CSV`; write the pattern to match (`*.[cC][sS][vV]`) or rename the file. On Windows the match ignores case.
+- **Hidden files and folders are skipped.** A name that starts with a dot is matched only by a pattern part that itself starts with a dot, and `**` does not enter hidden folders.
+- **Some matches are left out on purpose:** Excel lock files (`~$name.csv`, noted in the sync output), folders, a link to a file that cannot be reached, and a path that is the same real file as another match (a link beside its target).
+- **File names must be unique** across the folders a pattern reaches, because rows are tracked by file name. If two matched files share a name, the sync is refused and nothing is changed (see Troubleshooting).
+- **Unreadable files make the sync `partial`.** A file that cannot be read or loaded (a link that cannot be followed, a bad encoding, a value that does not fit the table) is named in the sync result with the reason. The other files still load, their rows stay, and the next sync tries the failed files again. If no file loads, the sync is reported as an error.
+
 ---
 
 ## How Loading Works
@@ -103,11 +118,13 @@ On each sync, Dango compares the current files in the directory against its meta
 | Classification | Condition | Action |
 |---------------|-----------|--------|
 | **New** | File not seen before | Load into DuckDB |
-| **Updated** | File modification time changed | Reload (replace previous data) |
-| **Unchanged** | File modification time matches | Skip (no action) |
+| **Updated** | File modification time or size changed | Reload (replace previous data) |
+| **Unchanged** | File modification time and size match | Skip (no action) |
 | **Deleted** | File was loaded but no longer on disk | Remove that file's rows from the table (the table and its columns stay) |
 
 This classification makes incremental syncs fast — only new and updated files are processed.
+
+A loaded file is loaded again when its modified time is newer, its size differs, or its modified time is more than two seconds older than the one recorded (for example a file copied in with its original time). A difference of exactly a time-zone step (15 minutes up to 26 hours) is not treated as a change. A file with the same size and time is not looked at again.
 
 ### Deleted, moved and renamed files
 
@@ -155,28 +172,101 @@ These columns let you trace any record back to its source file and know when it 
 
 ---
 
-## Schema Handling
+## Column Types
 
-### Default: Strict Mode
+Dango decides each column's type once, when the table is first built, and all files share it.
 
-By default, the schema is fixed on first load. If a subsequent file has different columns (new columns, missing columns, or type changes), the sync fails with a schema mismatch error. This prevents accidental data corruption from malformed files.
+### First load
 
-### Schema Evolution
+Every column gets one type for all of its files, chosen before any file loads. The type is the one DuckDB reads from each file's first 20,480 rows. Dango also checks values further down: a value past that sample that does not fit the type found there (a decimal among whole numbers, `007`, a time among dates, or text among numbers) is not changed or rounded.
 
-Use the `--allow-schema-changes` flag to allow column additions:
+When the files of a CSV column do not all read it the same way, Dango keeps every value exactly as written:
 
-```bash
-dango sync my_files --allow-schema-changes
+- **Numbers stay numbers when nothing changes.** `10` in one file and `10.5` in another make a `DOUBLE` column (`10.0` and `10.5`). Whole numbers up to 2^53 (9007199254740992) and decimals of up to 15 significant digits that print back as written qualify.
+- **Dates and date-and-times become `TIMESTAMP` only when nothing changes.** ISO dates (`2026-01-02`) get midnight; ISO date-and-times must have no time-zone offset.
+- **Anything else is text, exactly as written.** This covers ids above 2^53 or 20 digits long beside decimals, leading zeros (`007`), plus signs (`+5`), exponents (`1e5`), values such as `0.00001` that DuckDB would print back differently, and dates written day-first or month-first. Models that use such a column need a cast; `max`, `min` and `ORDER BY` on it use text order.
+- **JSON** files are not widened. A whole number in one JSON file and a decimal in another, a number then a list, or text in a number column is refused by file name. Object columns get the fields of every file.
+
+Dango tells you when it chose text for a column (`Column <name> is text, exactly as written`).
+
+### Later files and plain syncs
+
+A plain `dango sync` never changes a column's type. A later file whose column has another type loads only when every value survives being converted to the table's type and back (`10.0` into a whole-number column is fine; a leading `+` is not a change). If any value would change or cannot be converted, the value is never coerced: the sync stops with a column type mismatch error that names the file, the column and the type (never a value). Rows already loaded stay. The message points at `--full-refresh`.
+
+A later CSV file whose column would be read as text loads into an existing `DOUBLE` or `TIMESTAMP` column when every value passes the same lossless check.
+
+### Date formats
+
+Dates written like `03/04/2026` can be read two ways: 3 April or 4 March. With nothing set, DuckDB guesses the order for each file, and reads a two-digit year such as `05/06/26` as the year 2005. Two files from the same export can then load with different orders and no message.
+
+Declare how your files write dates in `.dango/sources.yml`:
+
+```yaml
+sources:
+  - name: sales
+    type: local_files
+    local_files:
+      directory: data/uploads/sales
+      date_format: '%d/%m/%Y'
+      timestamp_format: '%d/%m/%Y %H:%M:%S'
 ```
 
-When enabled:
+`dango source add` asks when the files it samples have dates that can be read either way; the default keeps the earlier behaviour. An agent can set the same two values with `create_source` or `update_source`.
 
-- **New columns** are added to the table (existing rows get NULL for the new column)
-- **Missing columns** in new files are loaded as NULL
-- **Type changes** still cause an error (e.g., a column changing from INTEGER to VARCHAR)
+With a format set:
 
-!!! warning "Schema evolution is per-sync"
-    The `--allow-schema-changes` flag applies to the current sync only. Each sync that might encounter new columns needs the flag. This is intentional — schema changes should be a conscious decision.
+- Every column whose values are all dates (or date-and-times) is read with that layout. `%Y` means four digits and `%y` two, so `05/06/26` does not match `%d/%m/%Y`.
+- A file with a value that does not match fails with a message naming the column, the setting and the row (never the value). Other files still load, and the sync is reported as partial (or as an error when no file loads).
+- Columns that hold only `YYYY-MM-DD` values are read as before.
+- Dates written with dots are recognised as `D.M.YYYY` (four-digit year) unless the format itself contains a dot; `10.4.12` and `2026.4.3` could be version numbers and are left to DuckDB.
+- A column with any text that is not a date stays text. A column that is empty in the first 20,000 rows is still read with the format.
+- All date columns of a source must use the declared layout (columns of `YYYY-MM-DD` excepted). A source whose files use different layouts needs one source per layout.
+- Fractional seconds (`%f`) cannot be declared.
+- Columns read with a declared format are not given the lossless `DOUBLE` / `TIMESTAMP` choice described above.
+
+With no format set, nothing changes in how files are read, and the sync warns when dates can be read two ways (day and month both 12 or below, a two-digit year, or files that DuckDB reads in different orders). `dango status`, `dango validate` and the MCP `validate_source` show the latest warning until the next sync that loads CSV files without a warning, or until a format that covers them is set.
+
+Setting a format does not change rows that are already loaded. To reload the files with the new setting, run `dango sync <source> --full-refresh`.
+
+---
+
+## Changing a Column's Type or Schema
+
+After the first load the table's columns are fixed. Pick the command by what you need:
+
+| You want to | Run | What it does |
+|-------------|-----|--------------|
+| Accept new columns in new files | `dango sync my_files --allow-schema-changes` | Adds new columns (existing rows get NULL), loads missing columns as NULL. Does **not** change an existing column's type. Applies to that run only. |
+| Change a column's type, drop a column, or reload under a new date format | `dango sync my_files --full-refresh` | Rebuilds the whole table from every file in the folder. |
+
+### What a full refresh does
+
+- It asks for confirmation first (`--yes` skips the prompt; without a terminal, `--yes` is required).
+- The files load into a separate build table, and the live table is replaced only at the end, in one step. If the refresh fails or is refused, the previous table and its file records are unchanged.
+- **Types:** a column keeps the live table's type when every new value fits it unchanged. A type changes only when a value does not fit, and Dango prints one line per changed column, for example `Column type changed: amount: BIGINT -> DOUBLE. Models that use the column may need a cast.` The changes are also listed in the sync result.
+- **Indexes:** your indexes on the table are made again on the new table in the same step. If the new rows break a `UNIQUE` index, or an index uses a column the new files no longer have, the refresh fails and changes nothing. The message names the index and gives the `DROP INDEX` statement; drop the index (or fix the files) and run the refresh again. A foreign key from another table to the source table also blocks the swap, and the message says how to clear it.
+- **dbt models:** the refresh replaces the raw table. Models and views you wrote are not edited, so a model that depended on a column's old type may need a cast or a rerun (`dango run`).
+- If a column was added earlier with `--allow-schema-changes` and the files' column sets still differ, a full refresh fails and keeps the previous data.
+
+### A typical flow
+
+1. A sync is refused with a column type mismatch (or you want a different type).
+2. Look at the message: it names the file and column. If the file is wrong, fix it and run `dango sync my_files`.
+3. If the table's type should change, run `dango sync my_files --full-refresh` and read the printed `Column type changed` lines.
+4. If dbt models use the column, cast it there or run `dango run` and check them.
+
+There is no per-column `column_types` setting yet, so you cannot force a column to a type. To control a type, cast it in a dbt staging model.
+
+!!! warning "`--allow-schema-changes` is per sync"
+    The flag applies to the current sync only. New columns in two files that disagree about their type follow the rules in [Column Types](#column-types) (the lossless `DOUBLE` / `TIMESTAMP`, else text), and each file is checked against the new columns it adds.
+
+---
+
+## Schema Handling
+
+By default, the set of columns is fixed on first load. If a later file has different columns (new or missing), the sync fails with a schema mismatch error naming the columns, and no data is loaded. This prevents accidental data corruption from malformed files. Use `--allow-schema-changes` to accept added columns, or `--full-refresh` to rebuild; see [Changing a Column's Type or Schema](#changing-a-columns-type-or-schema).
+
+A column named `_dango_filename`, `_dango_file_mtime`, `_dango_loaded_at` or `_dango_deleted` (any letter case) is reserved. A file that has one fails with a message telling you to rename it.
 
 ---
 
@@ -194,6 +284,8 @@ sources:
     local_files:
       directory: data/uploads/my_files  # Required: path to files
       file_pattern: "*"                 # Optional: glob pattern (default: "*")
+      date_format: '%d/%m/%Y'           # Optional: how dates are written (see Date formats)
+      timestamp_format: '%d/%m/%Y %H:%M:%S'  # Optional: how date-and-times are written
 
     deduplication: none               # Optional: none | latest_only | append_only | scd_type2
 ```
@@ -204,6 +296,8 @@ sources:
 |-------|----------|---------|-------------|
 | `directory` | Yes | `data/uploads/{name}` | Directory containing files to load |
 | `file_pattern` | No | `*` | Glob pattern to filter files |
+| `date_format` | No | not set | How the dates in the files are written, as a `strptime` layout such as `'%d/%m/%Y'` (day first), `'%m/%d/%Y'` (month first) or `'%d/%m/%y'` (two-digit year). When set, every column whose values are all dates is read this way. |
+| `timestamp_format` | No | not set | The same for date-and-time columns, for example `'%d/%m/%Y %H:%M:%S'` or `'%m/%d/%Y %I:%M %p'`. |
 | `deduplication` | No | `none` | Deduplication strategy (see [Deduplication](../deduplication.md)) |
 
 ---
@@ -216,11 +310,12 @@ To reload all files from scratch (ignoring metadata state):
 dango sync my_files --full-refresh
 ```
 
-This clears the metadata table for the source and reloads every file in the directory. Use this when:
+This rebuilds the table from every file in the directory and replaces the live table in one step; see [Changing a Column's Type or Schema](#changing-a-columns-type-or-schema) for what it does to column types, indexes and models. Use it when:
 
 - You've manually edited files that were already loaded
 - The metadata table is out of sync with actual file state
 - You want to recompute `_dango_loaded_at` timestamps
+- A column's type has to change, or you set a `date_format`
 
 ---
 
@@ -257,8 +352,16 @@ Dango supports `.csv`, `.json`, `.jsonl`, `.ndjson`, and `.parquet` only. Export
 A file has different columns than previously loaded files. Options:
 
 1. **Fix the file** — ensure all files have consistent columns
-2. **Allow schema changes** — `dango sync my_files --allow-schema-changes`
-3. **Full refresh** — `dango sync my_files --full-refresh` to reload with the new schema
+2. **Allow schema changes** — `dango sync my_files --allow-schema-changes` (adds columns only)
+3. **Full refresh** — `dango sync my_files --full-refresh` to rebuild the table from all files
+
+### "Column type mismatch detected"
+
+A later file has a value that would change (a decimal in a whole-number column, `01234` in a number column, a time in a date column) or cannot be converted to the column's type. The sync stops with this error and nothing is coerced; rows already loaded stay. Fix the file, or run `dango sync my_files --full-refresh` to rebuild the table from all files.
+
+### "the file is not UTF-8 encoded"
+
+The CSV was saved in another encoding, usually the Windows code page. Convert it to UTF-8 (in Excel, Save As > CSV UTF-8) and sync again.
 
 ### "No files found matching pattern"
 
