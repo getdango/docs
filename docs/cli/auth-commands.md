@@ -64,6 +64,10 @@ dango auth disable
 !!! warning
     Disabling auth removes access control for local requests. Run `dango auth enable` to turn it back on.
 
+With authentication off, `dango web` and `dango serve` listen only on this computer (127.0.0.1) unless you pass `--host`, and print one line saying so. Pass `--host 0.0.0.0` to keep listening on the network. `dango start`, cloud servers and projects with authentication on are unchanged.
+
+Once sign-in has been set up (`.dango/auth.db` exists), an `auth.yml` that is empty, has no `enabled` line, or has an `enabled` value that is not true or false (a blank, a string, a list or a mapping) keeps sign-in on. To turn it off, run `dango auth disable`. If the file is missing, run `dango auth enable` first, then `dango auth disable`. If you do not know the password, run `dango auth reset-password <email>`.
+
 `dango auth disable` is refused on a cloud server ("Authentication cannot be disabled on a cloud server."). Authentication stays on there.
 
 ---
@@ -124,7 +128,7 @@ dango auth reset-password EMAIL
 dango auth reset-password alice@example.com
 ```
 
-The user must change the temporary password on next login. The user's sessions and API keys are revoked.
+The user must change the temporary password on next login. The user's sessions and API keys are revoked. The new password, the ended sessions and the revoked keys are saved in one step, and the temporary password is printed only after that step succeeds; if it fails, nothing is changed.
 
 ---
 

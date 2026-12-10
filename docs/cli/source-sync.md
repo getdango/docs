@@ -164,6 +164,10 @@ dango source edit chess         # Edit with focus hint
 !!! tip
     Set the `EDITOR` environment variable to your preferred editor: `export EDITOR=vim`
 
+`dango source edit` checks the file before saving it. An edit that is valid YAML but not a valid `sources.yml` (for example `type: local_file`) is not saved: the command says what is wrong and leaves the original file as it was.
+
+Source names are not case-sensitive (`Sales` is stored as `sales`), and two sources cannot share a name. A `sources.yml` with a repeated name (including names that differ only in case) fails to load with a message naming the duplicated names; run `dango source edit` and rename one entry. `dango validate` reports the duplicate directly.
+
 ---
 
 ## Syncing Data
@@ -248,6 +252,10 @@ dango sync --full-refresh
 
 !!! warning
     Full refresh deletes existing data before reloading. For large sources, this can take significant time and API quota.
+
+### One Sync per Source at a Time
+
+Two syncs of the same source cannot run at once (a double click on Sync, a schedule, `dango sync`, the file watcher or an agent). A second start fails at once for that source, loads and changes nothing, and says that a sync of the source is already running, with that process's ID and start time. Other sources in the same run still sync. Run it again when the first sync has finished; the file watcher does not retry by itself. The guard is released when the syncing process ends, however it ends.
 
 ### Dev Mode
 

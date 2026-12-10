@@ -217,7 +217,7 @@ Admins can create new users via CLI or web UI. New users receive an invite link 
     ```
     User created successfully.
     Invite link (expires in 72 hours):
-    http://localhost:8800/invite/abc123def456...
+    http://localhost:8800/invite/#abc123def456...
     ```
 
 === "Web UI"
@@ -231,9 +231,11 @@ Admins can create new users via CLI or web UI. New users receive an invite link 
 
 When a user receives an invite link:
 
-1. Open the link in a browser → `/invite/{token}`
+1. Open the link in a browser (`https://<your-dango>/invite/#<token>`)
 2. Set a password on the invite acceptance page
 3. Automatically logged in after setting password
+
+The token is written after the `#`. A browser never sends that part to the server, so the token does not appear in Dango's web log or in a proxy's access log. Links made before 1.0.15 (`/invite/<token>`, no `#`) still work until they expire.
 
 !!! warning "Invite Expiry"
     Invite links expire after **72 hours**. If expired, an admin can resend the invite from the web UI or create a new user.
