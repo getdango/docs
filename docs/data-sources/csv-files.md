@@ -138,14 +138,18 @@ dango sync sales_data
 | `enabled` | `true` | Whether this source is active |
 | `description` | `""` | Human-readable description |
 | `csv.notes` | `null` | Notes on how to refresh this data |
+| `csv.date_format` | not set | How dates in the files are written, as a `strptime` layout such as `'%d/%m/%Y'`. When set, every column whose values are all dates is read this way. |
+| `csv.timestamp_format` | not set | The same for date-and-time columns, for example `'%d/%m/%Y %H:%M:%S'`. |
+
+See [Local Files: Date formats](local-files/index.md#date-formats) for what a declared format does.
 
 !!! note "Auto-detected settings"
     The following are NOT configurable - they are auto-detected by DuckDB:
 
     - **Delimiter** - Auto-detected (comma, tab, pipe, etc.)
     - **Header** - Assumed true (first row = column names)
-    - **Encoding** - Assumed UTF-8
-    - **Data types** - Inferred from first ~1000 rows
+    - **Encoding** - Files must be UTF-8 (a UTF-8 byte-order mark is fine)
+    - **Data types** - Inferred from the first 20,480 rows; a value further down that does not fit the type found there makes the column text (see [Column types](local-files/index.md#column-types))
 
 ---
 
@@ -250,18 +254,16 @@ platform:
 Dango uses DuckDB's automatic CSV parsing:
 
 - **Column names**: From header row (if `header: true`)
-- **Data types**: Inferred from first 1000 rows
+- **Data types**: Inferred from the first 20,480 rows, decided once for all files on the first load
 - **Null handling**: Empty values treated as NULL
+- **Rows**: A row with fewer fields than the header gets empty values for the missing fields; a row with more fields fails that file
+- **Reserved columns**: A column named `_dango_filename`, `_dango_file_mtime`, `_dango_loaded_at` or `_dango_deleted` (any letter case) is reserved: rename it in the file
+
+When the files of a column disagree, numbers stay numbers when no value changes (`10` and `10.5` give a `DOUBLE`), dates and date-and-times give a `TIMESTAMP` only when nothing changes, and anything else is text exactly as written (ids above 2^53, leading zeros, plus signs, exponents). A later file that does not fit an existing column is refused with the reason, never coerced. The full rules are in [Local Files: Column types](local-files/index.md#column-types).
 
 ### Write Disposition
 
-CSV sources use **replace** disposition by default:
-
-- Full table refresh on each sync
-- Previous data is dropped
-- Suitable for master data files (customers, products, etc.)
-
-For append-only behavior (logs, events), use a custom dlt source instead.
+Files are tracked individually: a new file is loaded, a changed file replaces its own earlier rows, an unchanged file is skipped, and a file removed from the folder has its rows removed. Rows from other files are left alone. See [Local Files: How Loading Works](local-files/index.md#how-loading-works).
 
 ### Target Schema
 
@@ -283,27 +285,16 @@ SELECT * FROM raw_sales_data.sales_data LIMIT 10;
 
 ### Schema Detection
 
-CSV schema (column names and types) is **fixed on first load**:
+A plain sync is also refused if rows in the table were added or deleted outside a sync, or the table was dropped; see [When the table and the file records disagree](local-files/index.md#when-the-table-and-the-file-records-disagree).
 
-- **First sync**: DuckDB analyzes file headers and infers types from first ~1000 rows
-- **Subsequent syncs**: Schema must match the original
+CSV schema (column names and types) is **fixed on first load**. A later file whose columns differ fails the sync with a schema mismatch error, and a later file whose values do not fit a column's type is refused (nothing is coerced).
 
-**If your CSV schema changes** (columns added/removed/renamed):
+To change the schema after the first load:
 
-1. Sync will fail with a schema mismatch error
-2. To fix: Remove and re-add the source
+- `dango sync <source> --allow-schema-changes` adds new columns (it does not change a column's type).
+- `dango sync <source> --full-refresh` rebuilds the table from all files. It keeps a column's type when the new values fit it, and changes a type only when it must (one printed line per changed column). It fails and changes nothing if the new rows break a `UNIQUE` index you made.
 
-```bash
-# Remove old source
-dango source remove sales_data
-
-# Re-add with same name (schema will be re-detected)
-dango source add
-# Select "CSV Files", use same name
-```
-
-!!! warning
-    Schema changes require re-creating the source. Plan your CSV structure before initial load.
+There is no per-column type setting yet. See [Local Files: Changing a column's type or schema](local-files/index.md#changing-a-columns-type-or-schema) for the full flow.
 
 ---
 
@@ -422,8 +413,10 @@ Dango does not currently support Excel files (.xlsx) directly.
 **Workaround**: Export to CSV from Excel:
 
 1. Open your Excel file
-2. File → Save As → CSV (Comma delimited)
+2. File → Save As → **CSV UTF-8 (Comma delimited) (*.csv)**
 3. Save to your source's directory
+
+The plain "CSV (Comma delimited)" choice on Windows saves in the Windows code page, and Dango fails that file with "the file is not UTF-8 encoded (convert it to UTF-8 and sync again)". "Unicode Text" (UTF-16) files are not read.
 
 ```bash
 # Example: save to sales_data directory
@@ -442,17 +435,17 @@ dango sync sales_data
 
 **Problem**: Incorrect data types inferred
 
-**Solution**: Check first 1000 rows. DuckDB infers types from this sample. If later rows have different types, you may need to:
+**Solution**: DuckDB infers types from the first 20,480 rows. A value further down that does not fit that type makes the column text rather than changing the value. If a type is not what you want:
 
 1. Clean the CSV file
 2. Create a dbt staging model with explicit casting
-3. Use a custom dlt source for complex parsing
+3. To change the type of a column that is already loaded, see [Changing a column's type or schema](local-files/index.md#changing-a-columns-type-or-schema)
 
 ### Encoding Issues
 
 **Problem**: Special characters display incorrectly
 
-**Solution**: DuckDB auto-detects encoding but assumes UTF-8 by default. If special characters display incorrectly:
+**Solution**: Files must be UTF-8 (a UTF-8 byte-order mark is fine). A file in another encoding fails with "the file is not UTF-8 encoded". Convert it:
 
 1. Convert your CSV file to UTF-8 before uploading
 2. Use a text editor or command-line tool:
@@ -505,10 +498,7 @@ Note: Auto-sync has a debounce period (default 10 minutes) to avoid rapid repeat
 
 ### 1. Use Consistent Delimiters
 
-Stick to standard formats:
-- **CSV**: Comma-delimited (`.csv`)
-- **TSV**: Tab-delimited (`.tsv`)
-- **PSV**: Pipe-delimited (`.psv`)
+Only files with the `.csv` extension are loaded by a `csv` source. The delimiter inside the file (comma, tab, pipe, semicolon) is detected automatically, so a tab- or pipe-separated file works if it is named `.csv`. Files named `.tsv` or `.psv` are not loaded.
 
 ### 2. Always Include Headers
 
@@ -554,7 +544,7 @@ data/
 |---------|-----|--------------|------------|
 | Setup complexity | Lowest | Low | Medium |
 | Real-time data | No (file-based) | Yes (API) | Yes (API) |
-| Schema evolution | Manual | Automatic | Automatic |
+| Schema evolution | `--allow-schema-changes` / `--full-refresh` | Automatic | Automatic |
 | Incremental loading | No | Yes | Yes |
 | Best for | Static data, exports | SaaS APIs | Custom APIs |
 

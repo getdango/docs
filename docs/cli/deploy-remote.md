@@ -132,6 +132,8 @@ Show server status, resource usage (CPU, RAM, disk), service health, DuckDB size
 dango remote status
 ```
 
+When `dango-web` is `inactive` or `failed`, the output says the site is stopped (the web app, dashboards and scheduled syncs are down) and gives the command that starts it: `dango remote repair`. If a push, restore or backup may still be running, it says so first, because restarting in the middle would interrupt it.
+
 ---
 
 ### dango remote logs
@@ -368,6 +370,8 @@ dango remote sync my_source
 dango remote sync my_source --full-refresh --wait
 dango remote sync my_source --backfill 7d --wait
 ```
+
+The server stops a sync started this way after 60 minutes, with or without `--wait`; closing your connection does not stop it earlier. With `--wait`, a sync stopped at the limit is reported as failed. If the server had to kill it, or the connection gave up before a result arrived, the outcome is reported as unknown. For a longer sync, use a [schedule](../scheduling-monitoring/scheduled-syncs.md) with a larger `timeout_minutes`.
 
 Without `--wait`, the command launches the sync in the background on the server and checks only the first 2 seconds: it reports a failed start (for example the project directory cannot be entered, or the command exits with an error within that time). A sync that fails later is not reported by this command; check `dango remote status`.
 
