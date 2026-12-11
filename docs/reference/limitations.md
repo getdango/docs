@@ -26,7 +26,7 @@ Things you can hit in Dango 1.0.14 that are understood and not fixed in this rel
 
 | Issue | What to do |
 |---|---|
-| **Windows installer is unverified.** The PowerShell installer (`install.ps1`) failed in a test and has not been verified for 1.0.14. A fix is planned for 1.0.15. | If the installer fails on Windows, the [manual installation steps](../getting-started/installation.md#manual-installation) install Dango directly with Python 3.11, 3.12 or 3.13. |
+| **Windows is not supported in 1.0.14.** The PowerShell installer (`install.ps1`) failed in testing, and the web app and several local commands use calls that exist only on Unix, so installing by hand does not make it work. | Use macOS or Linux with 1.0.14. For what 1.0.15 supports, see [Windows in 1.0.15](#windows-in-1015). |
 | **`dango remote migrate` is switched off.** It refuses and prints the manual steps. It is expected to return in a later release. | Use `dango remote resize` to change size. To move servers, follow [Moving to a New Server](../deployment/server-operations.md#moving-to-a-new-server). There is a window with no server, so plan the downtime. |
 | **Docker-group fallback on a server.** If the root-owned Compose helper cannot be installed, the server keeps Docker-group access for the service account and shows a warning; some Metabase build paths are then not covered by the helper's integrity checks. | Run `dango remote upgrade` to retry after fixing the cause named in the warning. `dango remote status` shows `Docker access: group (fallback)` while this applies. |
 | **The Metabase driver file is not re-checked on cloud upgrade, rebuild or restart after a backup.** | Verify the origin of the driver file on a server and replace a suspect one before using those paths. |
@@ -45,6 +45,32 @@ Things you can hit in Dango 1.0.14 that are understood and not fixed in this rel
 | **A killed `dango remote push` can leave a `/tmp/dango-req-*` directory on the server** (root-only). | Remove it as root on the server when no push is running. |
 | **A failed `dango remote env set` can leave a private staging directory.** If the final write command fails (timeout or dropped connection), a `dango`-owned `/tmp/tmp.*` directory holding the new `.env` content is not removed. | Remove it on the server and run the command again. |
 | **A fresh cloud deploy shows an error page for a short time.** For a few seconds after Caddy is installed it answers with its own default page, and until Dango is up (several minutes) it answers a short "Dango is starting" page (HTTP 503). | Wait for the deploy to finish; check `dango remote status`. |
+
+## Windows in 1.0.15
+
+**Windows support in 1.0.15 is experimental.** It has automated checks, but has not yet been run by hand on a real Windows computer.
+
+The automated checks run on GitHub's Windows Server image with Python 3.12.
+
+- Running `install.ps1` with its answers supplied automatically, and installing the package.
+- A first run: `dango init`, adding and syncing a CSV source, `dango run`, starting, stopping and restarting `dango web`, and a second sync.
+- Unit tests, without those that need a Linux server or Unix-only features.
+
+**Not covered by an automated Windows test:**
+
+- Docker Desktop and Metabase: `dango start`, dashboards, stop and restart.
+- Pressing Ctrl+C during a real file load, closing the console window, or logging off during a sync.
+- A long sync being stopped at its time limit.
+- Who can read secret files (`.env`, `.dlt/secrets.toml`). Windows does not apply the owner-only mode Dango sets on macOS and Linux; the files get their folder's permissions.
+- `dango remote` commands run from Windows against a real server.
+- Opening and stopping Marimo notebooks.
+
+**Does not run on Windows itself:** `dango deploy` and `dango remote push` send files with `rsync`, which Windows does not provide. They stop before creating or changing anything. Run them from WSL (Windows Subsystem for Linux), macOS or Linux.
+
+| Issue | What to do |
+|---|---|
+| **Closing the console window, logging off or shutting down during a sync ends the sync at once,** without the clean-up that Ctrl+C runs. This has not been tested on a real computer. In automated tests of a similar abrupt process exit, committed data stayed intact; on rare occasions Windows reported an access violation (`0xC0000005`) as the process ended. | Stop a sync with Ctrl+C and wait for it to finish before closing the window. If it was closed, run the sync again and check the tables. |
+| **Services started from a console window stay attached to it,** so closing the window is expected to stop the web server and file watcher. | Leave the window open while you use Dango. Run `dango start` again if it was closed. |
 
 ## What this page doesn't cover
 

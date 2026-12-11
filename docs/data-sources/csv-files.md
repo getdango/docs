@@ -285,6 +285,8 @@ SELECT * FROM raw_sales_data.sales_data LIMIT 10;
 
 ### Schema Detection
 
+A plain sync is also refused if rows in the table were added or deleted outside a sync, or the table was dropped; see [When the table and the file records disagree](local-files/index.md#when-the-table-and-the-file-records-disagree).
+
 CSV schema (column names and types) is **fixed on first load**. A later file whose columns differ fails the sync with a schema mismatch error, and a later file whose values do not fit a column's type is refused (nothing is coerced).
 
 To change the schema after the first load:

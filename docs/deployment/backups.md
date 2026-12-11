@@ -301,6 +301,8 @@ A server restore (`dango remote backup restore`, `dango remote rollback`) takes 
 
 After a restore brings back the warehouse, Dango warns that the next sync can load duplicate rows (see [`dango backup restore`](../cli/other-commands.md#dango-backup-restore)).
 
+A `dbt/models/staging/sources_<source>.yml` file brought back from an older backup is recognised if Dango wrote it and you did not edit it, so later syncs can still add new tables to it.
+
 ### If your computer drops out of a restore
 
 A restore, rollback, push or backup stops the web app and Metabase on the server and starts them again at the end. If your computer goes to sleep, the terminal closes or the network drops part-way, the server starts them again by itself about 10 minutes after the last progress, once no Dango step is still running there (it waits up to 2 hours for a long step). If that safety timer cannot be set up, the command says so and names `dango remote repair`.

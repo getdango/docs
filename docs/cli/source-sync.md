@@ -251,7 +251,28 @@ dango sync --full-refresh
 ```
 
 !!! warning
-    Full refresh deletes existing data before reloading. For large sources, this can take significant time and API quota.
+    A full refresh replaces the source's tables with what the source returns now, so rows it can no longer return are lost. For large sources, it can take significant time and API quota.
+
+For a database or API source with tables that are appended to or merged, the reload goes into a separate staging area first. The old tables are replaced together only after it succeeds. Your indexes on the replaced tables are made again in the same step. If the new rows break an index (for example a `UNIQUE` index), or no longer have a column it uses, the refresh fails and changes nothing; the message names the index and gives the `DROP INDEX` statement that removes it. For file sources, see [Local Files](../data-sources/local-files/index.md#what-a-full-refresh-does).
+
+### Staging Model Failures
+
+If a source's data loads but its staging models cannot be generated, the sync still counts as a success and the exit code does not change. The reason is printed and saved in the sync history, and the source's history in the Web UI shows it in a yellow row.
+
+### Time Limits
+
+A sync never limits itself. A limit applies only when something else starts the sync for you.
+
+| How the sync was started | Limit |
+|--------------------------|-------|
+| `dango sync` in a terminal (macOS, Linux and Windows) | None. Press Ctrl+C to stop it. |
+| MCP `run_sync` | None |
+| Web UI, including the first sync after a deploy | 60 minutes |
+| File watcher | 60 minutes |
+| [Schedule](../scheduling-monitoring/scheduled-syncs.md) | `timeout_minutes`, 60 by default |
+| `dango remote sync` and MCP `remote_sync` | 60 minutes, enforced on the server, with or without `--wait` |
+
+At the limit the sync and the processes it started are stopped. On macOS and Linux the sync is first asked to stop, and is killed if it has not ended after 60 seconds. On Windows it is ended at once.
 
 ### One Sync per Source at a Time
 
