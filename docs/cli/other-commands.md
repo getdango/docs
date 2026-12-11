@@ -59,6 +59,8 @@ Show database status including orphaned tables. Orphaned tables exist in DuckDB 
 dango db status
 ```
 
+A `<name>_pre_refresh_backup` table, or a `<name>_build_<id>_pre_refresh_backup` table left by a stopped refresh, is shown with a warning mark and a note saying what it is and how to clear it.
+
 ---
 
 ### dango db clean

@@ -255,6 +255,25 @@ Setting a format does not change rows that are already loaded. To reload the fil
 
 ---
 
+### When the table and the file records disagree
+
+Before a plain sync (`dango sync` without `--full-refresh`, including scheduled and web syncs), Dango compares the rows in `raw_<source>.<source>` with what it recorded for each loaded file, matching on the file name. If the row counts differ, or files are recorded as loaded but the table does not exist, the sync fails and changes nothing. This happens when rows were deleted or added outside a sync (for example with SQL), the table was dropped by hand, or an earlier sync stopped part-way. The message names the files concerned (up to five), or the missing table.
+
+| Situation | What to run |
+|-----------|-------------|
+| The files are still in the folder | `dango sync my_files --full-refresh` |
+| No file of the source is left | Put the files back and run `--full-refresh`, or run `dango sync my_files --allow-empty-replace` to empty the table |
+
+A full refresh rebuilds the table from the files in the folder: rows you added by hand are gone afterwards, and rows you deleted by hand come back. To filter or correct rows and keep the change, do it in a [dbt staging model](../../transformations/staging-models.md). `--allow-empty-replace` does not override the refusal while any file is left. A source with `empty_sync_policy: allow` empties the table without the flag once no file is left.
+
+**First sync after upgrading to 1.0.15:** the check applies straight away, so a mismatch left by an earlier version or by a manual edit shows up then, even on a source that synced without errors before. A table that has no `_dango_filename` column is not checked.
+
+If a full refresh by 1.0.14 or earlier was killed part-way, the rows may be only in `raw_<source>.<source>_pre_refresh_backup`. The message then names that table, and the full refresh keeps it.
+
+### Temporary tables left by earlier versions
+
+A file load that was killed in an earlier version could leave a `_temp_<source>_<number>` table in the warehouse. After a successful sync, Dango removes such a copy only when all of its rows are already in the source's table, and prints one line for each table it removes. Other tables are kept. 1.0.15 loads files through temporary tables that never reach the warehouse file.
+
 ## Changing a Column's Type or Schema
 
 After the first load the table's columns are fixed. Pick the command by what you need:
@@ -402,6 +421,10 @@ The sync would have removed every row, so Dango stopped and kept your data. Chec
 ### "already has a column named _dango_file_path"
 
 The table has a column with that name (in any letter case) that Dango did not fill. Rename it as the message shows, then sync again. See [Upgrading from 1.0.14 or earlier](#upgrading-from-1014-or-earlier).
+
+### "The rows of ... do not match the files recorded as loaded"
+
+The table was changed outside a sync, or an earlier sync stopped part-way. See [When the table and the file records disagree](#when-the-table-and-the-file-records-disagree).
 
 ### "Multiple files share the same file name"
 
