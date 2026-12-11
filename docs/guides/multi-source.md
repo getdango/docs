@@ -74,6 +74,8 @@ sources:
     enabled: true
     google_sheets:
       spreadsheet_url_or_id: "1ABC..."
+      range_names:
+        - Sheet1
 ```
 
 ### Authenticate and Sync

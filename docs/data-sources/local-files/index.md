@@ -32,7 +32,7 @@ That's it. Dango detects new files, infers the schema, and loads them into DuckD
 | `.ndjson` | Newline-delimited JSON | `read_json_auto` |
 | `.parquet` | Apache Parquet (columnar) | `read_parquet` |
 
-DuckDB's `auto` readers handle delimiter detection, type inference, and header detection automatically. No format configuration needed in most cases.
+DuckDB's `auto` readers handle delimiter detection, type inference, and header detection automatically. No format configuration needed in most cases. In CSV files, write dates as `YYYY-MM-DD` so they cannot be read two ways.
 
 Only the five extensions above are loaded. A tab- or pipe-separated file is read if it is named `.csv` (the delimiter is detected); files named `.tsv` or `.psv` are skipped with a note. The extension is matched without regard to letter case (`DATA.CSV` is a CSV file), but see [File Pattern Matching](#file-pattern-matching) for how the pattern itself is matched.
 
@@ -330,8 +330,6 @@ sources:
       file_pattern: "*"                 # Optional: glob pattern (default: "*")
       date_format: '%d/%m/%Y'           # Optional: how dates are written (see Date formats)
       timestamp_format: '%d/%m/%Y %H:%M:%S'  # Optional: how date-and-times are written
-
-    deduplication: none               # Optional: none | latest_only | append_only | scd_type2
 ```
 
 ### Key Fields
@@ -342,7 +340,6 @@ sources:
 | `file_pattern` | No | `*` | Glob pattern to filter files |
 | `date_format` | No | not set | How the dates in the files are written, as a `strptime` layout such as `'%d/%m/%Y'` (day first), `'%m/%d/%Y'` (month first) or `'%d/%m/%y'` (two-digit year). When set, every column whose values are all dates is read this way. |
 | `timestamp_format` | No | not set | The same for date-and-time columns, for example `'%d/%m/%Y %H:%M:%S'` or `'%m/%d/%Y %I:%M %p'`. |
-| `deduplication` | No | `none` | Deduplication strategy (see [Deduplication](../deduplication.md)) |
 
 ---
 
@@ -446,4 +443,4 @@ If you copied files but they're classified as "unchanged":
 - [Adding Sources](../adding-sources.md) — wizard walkthrough for all source types
 - [Source Catalog](../source-catalog.md) — complete list of all 35 sources
 - [Sync Modes](../sync-modes.md) — incremental, full refresh, and date range options
-- [Deduplication](../deduplication.md) — strategies for handling duplicate records
+- [Deduplication](../deduplication.md) — where duplicate records are handled

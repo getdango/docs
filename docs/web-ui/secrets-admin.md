@@ -27,7 +27,7 @@ A table of all configured environment variables:
 2. Enter the **Key** (variable name) and **Value** in the modal.
 3. Click **Save**.
 
-The variable is written to the project's `.env` file with restrictive permissions (mode 0600).
+The variable is written to the project's `.env` file with restrictive permissions (mode 0600). Windows does not enforce these permission bits; there the file is protected by the folder's permissions (ACLs).
 
 #### Editing a Variable
 

@@ -47,7 +47,7 @@ Yes. Dango is open source under the Apache 2.0 license. You can use it for perso
 ### What are the system requirements?
 
 - **Python**: 3.11–3.13 (3.12 recommended)
-- **Docker Desktop**: Required for Metabase and Web UI
+- **Docker Desktop**: Required for Metabase dashboards and `dango start`
 - **Memory**: 4GB+ recommended
 - **Disk**: 10GB+ free space recommended
 
@@ -55,11 +55,11 @@ See [Installation](getting-started/installation.md) for full details.
 
 ### Does Dango work on Windows?
 
-Yes, Dango works on Windows, macOS, and Linux. Some features may require WSL2 on Windows for best compatibility.
+Windows support is experimental in 1.0.15; 1.0.14 does not support Windows. Automated tests cover installation, CSV syncs, `dango run` and the web server on a Windows Server image, but not a Windows 10 or 11 desktop, Docker, Metabase or `dango start`. `dango deploy` and `dango remote push` do not run on Windows itself. See [Windows](getting-started/windows.md).
 
 ### Why do I need Docker?
 
-Docker runs Metabase for dashboards and the Web UI. You can use Dango for data syncing and dbt transformations without Docker, but dashboards and the Web UI require it.
+Docker runs Metabase (dashboards) and the dbt docs site, and `dango start` needs it. Without Docker you can still sync, run dbt and use the Web UI through `dango web`. See [Running Without Docker](guides/without-docker.md).
 
 ### How do I upgrade Dango?
 
@@ -99,7 +99,7 @@ The sync mode depends on the source type. See [Sync Modes](data-sources/sync-mod
 
 ### How does deduplication work?
 
-Dango uses dlt's merge strategy with primary keys to deduplicate records during incremental syncs. See [Deduplication](data-sources/deduplication.md) for configuration details.
+It depends on how the source writes its table. Tables loaded with `merge` update rows that have the same primary key; `replace` tables are rewritten; `append` tables only gain rows. Staging models can filter further. See [Deduplication](data-sources/deduplication.md).
 
 ### Can I schedule automatic syncs?
 
@@ -176,7 +176,7 @@ open http://localhost:8800
 
 Click **"Open Metabase"** in the Web UI sidebar. The SSO bridge logs you in automatically.
 
-You normally don't need Metabase's own credentials. If you do want direct access at `http://localhost:3000`, the admin email is in `.dango/metabase.yml`. The password is no longer stored in that file (new projects since Dango 1.0.10; existing projects are migrated on their first start with Dango 1.0.11 or later): it is kept outside the project, in your operating system's keychain (or, where no keychain is available, in an owner-only file under `~/.dango/secrets/metabase/`).
+You normally don't need Metabase's own credentials. If you do want direct access at `http://localhost:3000`, the admin email is in `.dango/metabase.yml`. The password is no longer stored in that file (new projects since Dango 1.0.10; existing projects are migrated on their first start with Dango 1.0.11 or later): it is kept outside the project, in your operating system's keychain (or, where no keychain is available, in an owner-only file under `~/.dango/secrets/metabase/`; Windows does not enforce POSIX mode bits, so there the file is protected by its folder's permissions).
 
 ### My tables don't show in Metabase
 

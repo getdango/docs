@@ -161,6 +161,7 @@ nav:
     - What is Dango?: getting-started/what-is-dango.md
     - Is Dango Right for You?: getting-started/scalability.md
     - Installation: getting-started/installation.md
+    - Windows: getting-started/windows.md
     - Quick Start: getting-started/quick-start.md
     - Your First Pipeline: getting-started/first-pipeline.md
     - Your First Dashboard: getting-started/first-dashboard.md
@@ -180,6 +181,7 @@ nav:
       - data-sources/index.md
       - Adding Sources: data-sources/adding-sources.md
       - Source Catalog: data-sources/source-catalog.md
+      - Connector Status: data-sources/connector-status.md
       - Local Files:
         - data-sources/local-files/index.md
       - OAuth Sources:
@@ -197,6 +199,7 @@ nav:
       - Database Sources: data-sources/database-sources.md
       - REST API: data-sources/rest-api.md
       - Custom Sources (dlt_native): data-sources/custom-sources.md
+      - Custom Incremental Sources: data-sources/custom-incremental.md
       - CSV Files: data-sources/csv-files.md
       - Sync Modes: data-sources/sync-modes.md
       - Deduplication: data-sources/deduplication.md
@@ -252,6 +255,7 @@ nav:
     - deployment/index.md
     - DigitalOcean: deployment/digitalocean.md
     - Bring Your Own Server: deployment/byos.md
+    - Reverse Proxy: deployment/reverse-proxy.md
     - Post-Deploy Setup: deployment/post-deploy.md
     - Remote Management: deployment/remote-management.md
     - Environment Variables: deployment/environment-variables.md
@@ -277,6 +281,8 @@ nav:
     - Workflows:
       - workflows/index.md
       - Local Development: workflows/local-development.md
+      - Running Without Docker: guides/without-docker.md
+      - Restricted Networks: guides/restricted-networks.md
       - Cloud Development: workflows/cloud-development.md
       - dlt Workflows: workflows/dlt-workflows.md
       - dbt Workflows: workflows/dbt-workflows.md

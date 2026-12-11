@@ -145,14 +145,6 @@ See the [Google Sheets Guide](google-sheets.md) for the full setup walkthrough.
   google_analytics:
     property_id: "123456789"
     start_date: "2024-01-01"
-    dimensions:
-      - date
-      - country
-      - deviceCategory
-    metrics:
-      - sessions
-      - totalUsers
-      - bounceRate
 ```
 
 **Setup**:
@@ -269,6 +261,8 @@ Edit `.dango/sources.yml`:
   enabled: true
   google_sheets:
     spreadsheet_url_or_id: "https://docs.google.com/spreadsheets/d/..."
+    range_names:
+      - Sheet1
 ```
 
 ### Step 4: Authenticate

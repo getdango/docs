@@ -16,34 +16,42 @@ Dango is honest about what it doesn't do yet. This page lists the real, current 
 | Chrome-tested only — Safari and Firefox are untested, not merely unverified | **Not scheduled.** Sits in the demand-driven backlog, pulled in on user signal rather than a committed date. |
 | No encryption at rest on the server — the DuckDB file is unencrypted | **Planned, no date.** A real roadmap item, independent of the Quack migration. Not a typical small-team need today, so it's further out than the "not planned" items above. |
 | Deploying model changes is blind — no `dango diff` or `dev --remote` yet | **Planned.** A core workflow gap, estimated at 3–4 weeks of work. |
+| Windows support is experimental and only partly verified (see [Windows](../getting-started/windows.md#what-has-been-verified)) | **Not scheduled.** Gaps are picked up from user reports. |
 | Scale ceiling is stated as "tested to X," not estimated | **Not scheduled.** Large-dataset performance testing hasn't been run past what's actually been exercised in practice — this isn't a number we're willing to invent. |
 | Single project per server | **Not scheduled.** Multi-project-per-droplet sits in the demand-driven backlog. |
 | BYOS deployments without a configured backup destination store backups locally only — if the server is lost, so are the backups | **Partially addressed, full fix planned.** Deploying without a backup destination now shows an explicit warning at deploy time. Full S3-compatible backup support for BYOS depends on two roadmap items — cloud storage configuration, then the BYOS backup destination itself — neither shipped yet. |
 
-## Known issues in 1.0.14
+## Known issues in 1.0.15
 
-Things you can hit in Dango 1.0.14 that are understood and not fixed in this release. Each entry says what to do.
+Things you can hit in Dango 1.0.15 that are understood and not fixed in this release. Each entry says what to do.
 
 | Issue | What to do |
 |---|---|
-| **Windows is not supported in 1.0.14.** The PowerShell installer (`install.ps1`) failed in testing, and the web app and several local commands use calls that exist only on Unix, so installing by hand does not make it work. | Use macOS or Linux with 1.0.14. For what 1.0.15 supports, see [Windows in 1.0.15](#windows-in-1015). |
+| **A `dango sync` run in a terminal, and a sync started through MCP, have no time limit.** Syncs started by the web UI, a schedule, the file watcher or `dango remote sync` are limited (see [Time Limits](../cli/source-sync.md#time-limits)). | If a sync hangs, stop it yourself. |
+| **Windows: closing the console window, logging off or shutting down during a sync ends it at once,** without the clean-up that Ctrl+C runs. This has not been tested on a real computer. In automated tests of a similar abrupt process exit, committed data stayed intact; on rare occasions Windows reported an access violation (`0xC0000005`) as the process ended. | Stop a sync with Ctrl+C and wait for it to finish before closing the window. If it was closed, run the sync again and check the tables. |
+| **Windows: services started from a console window stay attached to it,** so closing the window is expected to stop the web server and file watcher. This has not been tested on a real computer. | Leave the window open while you use Dango, and start it again if it was closed. |
+| **`dango run` while a sync is finishing can fail** because the warehouse is still in use. | Run it again once the sync has finished. |
+| **One file that cannot be read keeps a file source reporting `partial`,** and the sync exits with status 1 each time. CSV files that are not UTF-8 are one cause. | Fix the file (for CSV, save it as UTF-8) or move it out of the folder. dbt is held back for that source until then. |
+| **A custom `dataset_name` on a `dlt_native` source gets no staging models.** Dango only generates them for `raw_<source name>`. | Leave `dataset_name` unset, or write the models yourself. |
+| **Some misspelled or misplaced settings are silently ignored.** `dango validate` warns about unknown keys inside a source block, but not everywhere. | Run `dango validate`, and check spelling against the [Configuration Reference](configuration.md). |
+| **A table that first appears in a later sync is not added to a `sources_<source>.yml` file that you edited, or that an earlier version wrote.** | Add the table under `tables:` in that file. The sync names the file and the tables. |
+| **Config files saved in a Windows code page with non-ASCII text fail to load.** Dango reads them as UTF-8. | Save the file again as UTF-8. |
+| **Projects created before 1.0.15 keep their blocking generated `not_null` checks.** New inferred checks on ordinary columns only warn, but Dango does not rewrite schema files written by an earlier version. | If one fails a run on a column that may be blank, delete the check or set `severity: warn` in `dbt/models/staging/stg_<source>.yml`. |
 | **`dango remote migrate` is switched off.** It refuses and prints the manual steps. It is expected to return in a later release. | Use `dango remote resize` to change size. To move servers, follow [Moving to a New Server](../deployment/server-operations.md#moving-to-a-new-server). There is a window with no server, so plan the downtime. |
 | **Docker-group fallback on a server.** If the root-owned Compose helper cannot be installed, the server keeps Docker-group access for the service account and shows a warning; some Metabase build paths are then not covered by the helper's integrity checks. | Run `dango remote upgrade` to retry after fixing the cause named in the warning. `dango remote status` shows `Docker access: group (fallback)` while this applies. |
 | **The Metabase driver file is not re-checked on cloud upgrade, rebuild or restart after a backup.** | Verify the origin of the driver file on a server and replace a suspect one before using those paths. |
-| **BYOS host layout.** A bind-mounted `/srv/dango/project` can make a restore fall back to copy and delete, and a widened `net.ipv4.ip_local_port_range` lets the notebook runner reach other local services in that range. | See the host-layout note on [Bring Your Own Server](../deployment/byos.md). |
+| **BYOS host layout.** A widened `net.ipv4.ip_local_port_range` lets the notebook runner reach other local services in that range. | See the host-layout note on [Bring Your Own Server](../deployment/byos.md). |
 | **A hand-edited or truncated backup archive can restore without error.** A restore does not check the manifest's file list against the archive. | Restore only archives you made yourself, and keep the downloaded copy unchanged. |
 | **An interrupted venv rebuild can leave a large `/srv/dango/venv.untrusted-*` directory.** Dango does not delete it. | The next `dango remote upgrade` names it and prints the cleanup command to run as root once no upgrade is running. |
 | **Server-side backup settings.** `include_secrets` and `spaces_retention` are read from `.dango/cloud.yml` on the server, which `dango remote push` does not upload; `on_server_retention` is shown by `dango remote backup config` but not read by any backup command. | See [Retention and secrets settings](../deployment/backups.md#retention-and-secrets-settings). |
 | **With `auth.require_2fa`, a user who has not enrolled TOTP can enroll it with only their password.** Nothing else (an invite or an email check) gates the enrollment session. | After you turn `require_2fa` on, have every user enroll promptly, and review accounts that have not. See [Two-Factor Auth](../security/two-factor.md#when-2fa-is-required). |
-| **A locked account cannot change its password.** While an account is locked by failed attempts, the owner's change-password request is refused even with the correct password. | Wait for the lock to end, or run `dango auth unlock EMAIL`. |
-| **Live-update (WebSocket) connections outlive a sign-out.** A page that is already open can keep receiving live events after logout, deactivation, session revocation or a role downgrade, until that connection closes. | Close the browser tab; restart `dango-web` if you need every open connection closed at once. |
-| **With `dango auth disable`, a local project is reachable from the local network.** The web server then binds all interfaces and serves its pages without sign-in. | Keep authentication enabled, or use it only on a network you trust. |
+| **A locked account cannot change its security settings.** While an account is locked by failed attempts, change-password, 2FA setup and API-key creation requests are refused, even with the correct password. | Wait for the lock to end, or run `dango auth unlock EMAIL`. |
+| **An idle page stops receiving live updates** when its session times out (24 hours idle locally, 60 minutes on a cloud server by default), without asking you to sign in. | Reload the page and sign in. |
 | **Notebook pages are served from Dango's own web origin, and notebook code runs with Editor-level capability.** | Give the Editor and Admin roles only to people you trust with notebook execution. See [Users & Roles](../security/users-roles.md#security-boundaries). |
 | **Metabase device-trust and timeout cookies are not passed through the `/metabase` proxy**; only the Metabase session cookie is. Not checked against every Metabase setting. | If Metabase asks you to re-verify a device or shows session oddities after upgrading, sign out of Dango and sign in again. |
 | **A first DigitalOcean deploy can wait a long time at "Waiting for platform"** (one test waited about 17 minutes although the server was ready after about 90 seconds). Cause not found. | Check `dango remote status`; the deploy completed after the wait. |
 | **The `fs.protected_hardlinks` check after a push warns instead of refusing.** Server setup refuses a host where it is not 1, but a push to a server whose setting changed later only warns. | Keep `fs.protected_hardlinks=1` (see [Bring Your Own Server](../deployment/byos.md#fsprotected_hardlinks-is-not-1)). |
-| **A killed `dango remote push` can leave a `/tmp/dango-req-*` directory on the server** (root-only). | Remove it as root on the server when no push is running. |
-| **A failed `dango remote env set` can leave a private staging directory.** If the final write command fails (timeout or dropped connection), a `dango`-owned `/tmp/tmp.*` directory holding the new `.env` content is not removed. | Remove it on the server and run the command again. |
+| **If the SSH connection drops while `dango remote push` installs requirements,** the push can report a failure that does not reflect what happened on the server. | Push again. |
 | **A fresh cloud deploy shows an error page for a short time.** For a few seconds after Caddy is installed it answers with its own default page, and until Dango is up (several minutes) it answers a short "Dango is starting" page (HTTP 503). | Wait for the deploy to finish; check `dango remote status`. |
 
 ## File sources in 1.0.15
@@ -55,32 +63,12 @@ Things to know about the file path recorded for each row of a `csv` or `local_fi
 | **The first sync after upgrading can refuse** when rows were changed outside a sync, when two same-named files recorded by an earlier version are both still in the folder, or when your table already has a column named `_dango_file_path` (any letter case). Nothing is changed. | Follow the message: rename or move one file, rename your column, or run `dango sync <source> --full-refresh`. |
 | **Repointing an absolute `directory` to an unrelated folder** that holds a file with the same name, size and modified time as a file already loaded reads that file as unchanged. | Run `dango sync <source> --full-refresh` after repointing. |
 | **Going back to 1.0.14 writes empty file paths** for rows it loads. | Upgrade again; the next sync fills them. |
+## Windows
 
-## Windows in 1.0.15
 
-**Windows support in 1.0.15 is experimental.** It has automated checks, but has not yet been run by hand on a real Windows computer.
+**Dango 1.0.14 does not support Windows.** The PowerShell installer failed in testing, and the web app and several local commands use calls that exist only on Unix, so installing by hand does not make it work.
 
-The automated checks run on GitHub's Windows Server image with Python 3.12.
-
-- Running `install.ps1` with its answers supplied automatically, and installing the package.
-- A first run: `dango init`, adding and syncing a CSV source, `dango run`, starting, stopping and restarting `dango web`, and a second sync.
-- Unit tests, without those that need a Linux server or Unix-only features.
-
-**Not covered by an automated Windows test:**
-
-- Docker Desktop and Metabase: `dango start`, dashboards, stop and restart.
-- Pressing Ctrl+C during a real file load, closing the console window, or logging off during a sync.
-- A long sync being stopped at its time limit.
-- Who can read secret files (`.env`, `.dlt/secrets.toml`). Windows does not apply the owner-only mode Dango sets on macOS and Linux; the files get their folder's permissions.
-- `dango remote` commands run from Windows against a real server.
-- Opening and stopping Marimo notebooks.
-
-**Does not run on Windows itself:** `dango deploy` and `dango remote push` send files with `rsync`, which Windows does not provide. They stop before creating or changing anything. Run them from WSL (Windows Subsystem for Linux), macOS or Linux.
-
-| Issue | What to do |
-|---|---|
-| **Closing the console window, logging off or shutting down during a sync ends the sync at once,** without the clean-up that Ctrl+C runs. This has not been tested on a real computer. In automated tests of a similar abrupt process exit, committed data stayed intact; on rare occasions Windows reported an access violation (`0xC0000005`) as the process ended. | Stop a sync with Ctrl+C and wait for it to finish before closing the window. If it was closed, run the sync again and check the tables. |
-| **Services started from a console window stay attached to it,** so closing the window is expected to stop the web server and file watcher. | Leave the window open while you use Dango. Run `dango start` again if it was closed. |
+**Windows support in 1.0.15 is experimental** and has not yet been run by hand on a real Windows computer. See [Windows](../getting-started/windows.md#what-has-been-verified) for what automated tests cover and what does not run there.
 
 ## What this page doesn't cover
 

@@ -184,6 +184,27 @@ overrides:
     - **Sample size:** 100 distinct values per column — balances coverage with performance
     - **Caching:** Scan results are cached in SQLite. Re-running a scan for the same source/table returns cached results unless new data has been synced.
 
+## The language model
+
+The scan needs the spaCy model `en_core_web_sm`. Dango downloads it from GitHub the first time a scan runs and installs it with pip into the Python environment that runs Dango.
+
+If that fails (offline, or blocked by a proxy), Dango prints once:
+
+```text
+PII scan skipped: the spaCy language model en_core_web_sm is not available (...).
+To enable it, run: <the Python that runs Dango> -m spacy download en_core_web_sm
+```
+
+Run the command it prints, which names the right Python. (On Windows it is written for PowerShell and may start with `& `; leave that out in the Command Prompt.) The rest of Dango works as normal, and the scan runs again once the model is installed.
+
+If this machine cannot reach GitHub at all, download [the model wheel](https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl) on a machine that can, copy it over, and install it with Dango's environment active:
+
+```bash
+python -m pip install en_core_web_sm-3.8.0-py3-none-any.whl
+```
+
+Behind a corporate proxy, see [Restricted Networks](../guides/restricted-networks.md).
+
 ## Verification
 
 After running a PII scan, verify the results:
@@ -218,9 +239,7 @@ Verify that:
 
 **spaCy model not found**
 
-- The `en_core_web_sm` model is downloaded automatically on first use
-- If download fails (e.g., no internet), run manually: `python -m spacy download en_core_web_sm`
-- Verify installation: `python -c "import spacy; spacy.load('en_core_web_sm')"`
+See [The language model](#the-language-model) below.
 
 **Scan taking too long**
 

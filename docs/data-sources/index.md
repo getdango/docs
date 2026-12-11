@@ -243,7 +243,7 @@ Choose your source type and follow the guide:
 
     ---
 
-    Four strategies for handling duplicate records in your data.
+    Where duplicate records are handled, at load and in dbt.
 
     [:octicons-arrow-right-24: Deduplication](deduplication.md)
 
@@ -368,7 +368,6 @@ sources:
 | `type` | Yes | Source type from the [catalog](source-catalog.md) |
 | `enabled` | No | Whether to include in sync (default: `true`) |
 | `description` | No | Human-readable description |
-| `deduplication` | No | Strategy: `none`, `latest_only`, `append_only`, `scd_type2` |
 
 ### Credentials Management
 

@@ -54,7 +54,7 @@ dango start
 
     ---
 
-    Install Dango on macOS, Linux, or Windows
+    Install Dango on macOS, Linux, or Windows (experimental)
 
 - :material-rocket-launch:{ .lg .middle } **[Quick Start](getting-started/quick-start.md)**
 

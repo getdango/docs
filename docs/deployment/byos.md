@@ -45,7 +45,7 @@ The wizard connects to your server via SSH, validates the environment, and insta
     The `dango deploy --byos` summary ends with "Backups: not configured. BYOS backups live only on this server and are lost with it." and prints `dango remote backup download --from-server -o ./backup.tar.gz`. Secrets (`.env`, `.dlt/secrets.toml`) are not in backups by default. See [Backups](backups.md#where-backups-are-stored).
 
 !!! note "Host layout for runner isolation"
-    Keep `/srv/dango/project` on a normal directory rather than a bind mount. A restore that replaces a bind-mounted project can fall back to copy and delete, so an interruption may leave a partial replacement. If you widen the host's `net.ipv4.ip_local_port_range`, the notebook runner can reach other local services listening within that range; keep sensitive services outside it or restrict them separately.
+    Keep `/srv/dango/project` on a normal directory rather than a bind mount. A restore replaces `notebooks/` only by renaming it: if it cannot be renamed, or something is mounted inside it, the restore stops with a message and leaves `notebooks/` as it is. Because that can happen partway through a restore, unmount and run the restore again. If you widen the host's `net.ipv4.ip_local_port_range`, the notebook runner can reach other local services listening within that range; keep sensitive services outside it or restrict them separately.
 
 ---
 

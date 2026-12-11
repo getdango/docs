@@ -156,6 +156,9 @@ The archive is created in `/srv/dango/backups/deploy/` on the server and then co
 
 ## Restoring Backups
 
+!!! warning "Only restore archives you trust"
+    A backup archive replaces your project's files and data. Restore only archives that you made yourself and that have stayed under your control.
+
 !!! danger "Overwrites Current Data"
     Restoring a backup **overwrites** the current database, configuration, and Metabase data on the server. The restore process creates a safety backup before proceeding, but you should still download a copy beforehand. Before asking for confirmation, the command reminds you that `.env` and `.dlt/secrets.toml` are not in backups and lists the secret names the server holds.
 

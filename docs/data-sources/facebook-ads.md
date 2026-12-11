@@ -5,6 +5,10 @@ Connect Facebook Ads as a data source using OAuth 2.0.
 !!! danger "Tokens expire every 60 days"
     Facebook Ads tokens expire after **60 days** with **no automatic refresh**. Set a **45-day calendar reminder** to re-authenticate before your syncs stop working. Run `dango oauth facebook_ads` to renew.
 
+
+!!! note
+    Breakdowns and report levels other than the setup wizard's defaults (for example hand-edited settings) have not been verified. Check the loaded rows against Ads Manager if you change them. See [Connector Status](connector-status.md).
+
 ---
 
 ## Overview

@@ -79,6 +79,10 @@ dango backup restore ./path/to/archive.tar.gz
 
 See [Local Backup](../cli/other-commands.md#local-backup) for full details.
 
+!!! warning "Only restore archives you trust"
+    A backup archive replaces your project's files and data. Restore only archives that you made yourself and that have stayed under your control.
+
+
 ### Component-Specific Backups
 
 #### DuckDB Database

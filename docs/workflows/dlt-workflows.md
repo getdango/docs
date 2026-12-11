@@ -217,8 +217,8 @@ sources:
     type: dlt_native
     enabled: true
     dlt_native:
-      source_module: "custom_sources.my_api"
-      source_name: "my_api_source"
+      source_module: "my_api"            # custom_sources/my_api.py
+      source_function: "my_api_source"
 ```
 
 ### Configure Credentials

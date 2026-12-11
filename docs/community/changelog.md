@@ -78,7 +78,7 @@ Security advisories for the following fixes are published with this release:
 
 #### Known issues
 
-The Windows installer (`install.ps1`) is unverified; a fix is planned for 1.0.15. See [Limitations](../reference/limitations.md).
+Windows is not supported in 1.0.14: the installer (`install.ps1`) failed in testing, and the web app and several local commands use calls that exist only on Unix. See [Limitations](../reference/limitations.md#windows).
 
 ---
 

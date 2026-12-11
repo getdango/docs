@@ -61,6 +61,8 @@ Disable authentication for this project. Requests from the same machine (same or
 dango auth disable
 ```
 
+While authentication is disabled, `dango web` and `dango serve` listen on `127.0.0.1` only. Passing `--host 0.0.0.0` exposes the project to your network without sign-in. Restart a server that is already running for the change of address to apply.
+
 !!! warning
     Disabling auth removes access control for local requests. Run `dango auth enable` to turn it back on.
 

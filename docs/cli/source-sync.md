@@ -222,6 +222,16 @@ dango sync
 dango sync stripe_payments
 ```
 
+### When a Sync Reports Failure
+
+`dango sync` exits with status 1 when:
+
+- a source fails to load;
+- some files of a local files source cannot be read (the source is recorded as `partial`, and dbt is held back for it until the file is fixed or removed);
+- the dbt transform fails or skips models, even though the data loaded. A failed test that causes models to be skipped counts. Failed tests that do not stop the build are listed, and the sync still succeeds.
+
+A failed transform is reported once, with the reason and one `Suggested fix:` line. Run `dango run` for the full dbt output, or read `dbt/logs/dbt.log`.
+
 ### Incremental Loading
 
 By default, syncs use incremental loading — only fetching new data since the last sync. Override the start date:

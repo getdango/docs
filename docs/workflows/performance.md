@@ -137,6 +137,7 @@ sources:
   - name: google_analytics
     type: google_analytics
     google_analytics:
+      property_id: "123456789"
       start_date: "2024-01-01"  # Don't fetch all history
 ```
 
@@ -226,16 +227,6 @@ sources:
     stripe:
       # Only sync recent data after initial load
       start_date: "2024-01-01"
-```
-
-**Source Timeouts**:
-```yaml
-# For slow sources, increase timeout
-sources:
-  - name: slow_api
-    type: rest_api
-    rest_api:
-      timeout: 600  # 10 minutes
 ```
 
 ### Data Volume Guidelines

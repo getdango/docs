@@ -154,10 +154,6 @@ sources:
     csv:
       directory: ./data/uploads
       file_pattern: "orders_*.csv"
-      deduplication_strategy: latest_only
-      primary_key: order_id
-      timestamp_column: created_at
-      timestamp_sort: desc
 
   # Stripe API source
   - name: stripe_payments

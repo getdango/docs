@@ -29,6 +29,8 @@ This page covers the key differences so you know what to expect in each environm
     dango auth disable
     ```
 
+    With authentication disabled, Dango's web server listens on this computer only (`127.0.0.1`) unless you pass `--host`.
+
     When enabled, `dango init` prompts you to set an admin password. Local sessions use relaxed timeouts suitable for solo development.
 
 === "Cloud"

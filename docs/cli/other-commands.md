@@ -555,7 +555,7 @@ dango serve [OPTIONS]
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `--host TEXT` | `0.0.0.0` | Bind address |
+| `--host TEXT` | `0.0.0.0` (`127.0.0.1` on a cloud server, or when authentication is disabled) | Bind address |
 | `--port INTEGER` | config or 8800 | Port |
 | `--workers INTEGER` | 1 | Number of uvicorn workers |
 
@@ -563,7 +563,7 @@ dango serve [OPTIONS]
 
 ### dango web
 
-Start the Web UI backend server only (without Metabase, file watcher, or dbt-docs). Primarily used for development.
+Start the Web UI backend server only (without Metabase, file watcher, or dbt-docs). Used for development, and to run Dango [without Docker](../guides/without-docker.md). It uses port 8080 and listens on all interfaces unless you pass `--port` or `--host`; with authentication disabled it listens on `127.0.0.1`.
 
 ```bash
 dango web [OPTIONS]

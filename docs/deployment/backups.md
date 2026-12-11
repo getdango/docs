@@ -262,6 +262,9 @@ When the archive does not contain secrets, the command prints the names to re-en
 
 ## Restoring from Backup
 
+!!! warning "Only restore archives you trust"
+    A backup archive replaces your project's files and data. Restore only archives that you made yourself and that have stayed under your control.
+
 !!! danger "Destructive Operation"
     Restoring from a backup **overwrites all current data** on the server, including the DuckDB warehouse, Metabase configuration and auth database. Secrets (`.env`, `.dlt/secrets.toml`) are never restored from an archive. This cannot be undone.
 

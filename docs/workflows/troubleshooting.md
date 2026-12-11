@@ -25,7 +25,13 @@ dango info --source my_source
 
 ### Symptom
 
-Sync or dbt run fails with "Database is locked" or "Could not acquire DbtLock".
+Sync or dbt run fails with a message like this, or with "Could not acquire DbtLock":
+
+```text
+Another Dango process is using the warehouse (PID 12345): a sync, dbt run, notebook, web server or MCP session. Wait for it to finish, then run the command again. Run `dango status` to see what is running.
+```
+
+The process number is shown only when it is known.
 
 ### Cause
 
