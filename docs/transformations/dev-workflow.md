@@ -75,9 +75,6 @@ your_project:
       path: /absolute/path/to/.dango/dev/warehouse_dev.duckdb
       schema: main
       threads: 4
-      extensions:
-        - httpfs
-        - parquet
       settings:
         memory_limit: 4GB
         threads: 4

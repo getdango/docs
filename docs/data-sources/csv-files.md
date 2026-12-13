@@ -65,6 +65,9 @@ To update: delete the old file, copy in the new one, sync.
     - **Growing data?** → Add files, let them accumulate
     - **Reference data?** → Replace the single file each time
 
+!!! note "Which file did a row come from?"
+    Each row has a `_dango_file_path` column with the file's path inside the source folder (`/` separators on every operating system). Rows loaded before 1.0.15 are filled on the first sync after upgrading. See [Local Files](local-files/index.md#upgrading-from-1014-or-earlier).
+
 ---
 
 ## Quick Start

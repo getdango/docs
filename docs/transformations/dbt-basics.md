@@ -125,7 +125,7 @@ LIMIT 10
 ```
 
 !!! info "Auto-Configured DuckDB Profile"
-    Dango auto-generates `profiles.yml` with `type: duckdb`, 4 threads, and `httpfs` + `parquet` extensions loaded. You don't need to configure the connection manually. The `dango dev` command generates a separate dev profile pointing at a copy of the database — see [Dev Workflow](dev-workflow.md).
+    Dango auto-generates `profiles.yml` with `type: duckdb`, 4 threads and a 4 GB memory limit, pointing at your project's DuckDB warehouse. You don't need to configure the connection manually. The `dango dev` command generates a separate dev profile pointing at a copy of the database — see [Dev Workflow](dev-workflow.md).
 
 ---
 

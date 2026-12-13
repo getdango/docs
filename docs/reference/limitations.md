@@ -46,6 +46,16 @@ Things you can hit in Dango 1.0.14 that are understood and not fixed in this rel
 | **A failed `dango remote env set` can leave a private staging directory.** If the final write command fails (timeout or dropped connection), a `dango`-owned `/tmp/tmp.*` directory holding the new `.env` content is not removed. | Remove it on the server and run the command again. |
 | **A fresh cloud deploy shows an error page for a short time.** For a few seconds after Caddy is installed it answers with its own default page, and until Dango is up (several minutes) it answers a short "Dango is starting" page (HTTP 503). | Wait for the deploy to finish; check `dango remote status`. |
 
+## File sources in 1.0.15
+
+Things to know about the file path recorded for each row of a `csv` or `local_files` source (see [Local Files](../data-sources/local-files/index.md#upgrading-from-1014-or-earlier)).
+
+| Issue | What to do |
+|---|---|
+| **The first sync after upgrading can refuse** when rows were changed outside a sync, when two same-named files recorded by an earlier version are both still in the folder, or when your table already has a column named `_dango_file_path` (any letter case). Nothing is changed. | Follow the message: rename or move one file, rename your column, or run `dango sync <source> --full-refresh`. |
+| **Repointing an absolute `directory` to an unrelated folder** that holds a file with the same name, size and modified time as a file already loaded reads that file as unchanged. | Run `dango sync <source> --full-refresh` after repointing. |
+| **Going back to 1.0.14 writes empty file paths** for rows it loads. | Upgrade again; the next sync fills them. |
+
 ## What this page doesn't cover
 
 Category-level positioning (Dango isn't a petabyte-scale platform, a streaming system, or an ML environment) lives on the marketing site. This page is the specific, technical version — the things you'd actually hit using Dango, not the category it's not competing in.

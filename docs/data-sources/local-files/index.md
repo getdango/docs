@@ -114,7 +114,10 @@ This classification makes incremental syncs fast — only new and updated files 
 - Deleting **some** of the files removes only those files' rows on the next sync.
 - If **every** file is gone, or the only remaining files are empty, the sync would empty the table. With the default [empty-sync policy](../adding-sources.md#empty-sync-policy) (`block`) the sync fails and your existing rows are kept. Run `dango sync my_files --allow-empty-replace` if you really want the table cleared.
 - A file that comes back (for example, moved back into the folder) is reloaded on the next sync.
-- Rows are tracked by file name, so two files matching your pattern must not share a name, even in different sub-folders (`2026-09/sales.csv` and `2026-10/sales.csv`). Dango refuses to sync until the names are unique, instead of letting one file overwrite the other's rows.
+- Two files matching your pattern must not share a name, even in different sub-folders (`2026-09/sales.csv` and `2026-10/sales.csv`). Dango refuses to sync until the names are unique, instead of letting one file overwrite the other's rows. Each row also records the file's path (see [Metadata Columns](#metadata-columns)), so you can tell files apart in your own queries once the names are unique.
+- Moving a file to another folder (same name) loads it once under its new path and removes its rows under the old path in the same step. Nothing else is reloaded.
+- Copying or moving the whole project folder does not reload anything: Dango follows the files to their new location. If the new location's path contains the source folder's name more than once (for example `/work/data/old/data/...` for a source folder `data`), every file of the copy is loaded once more on the first sync.
+- Changing the source `directory` to another folder inside the project, or to a parent or sub-folder of the old one, is handled: rows keep the files they came from, with paths relative to the new folder. A file that is no longer inside the folder counts as a deleted file.
 
 ### Metadata Tracking
 
@@ -124,6 +127,7 @@ Dango maintains a `_dango_file_metadata` table in DuckDB that tracks every loade
 |--------|------|-------------|
 | `source_name` | VARCHAR | Source identifier |
 | `file_path` | VARCHAR | Full path to the file |
+| `file_key` | VARCHAR | The file's path inside the source folder (same value as `_dango_file_path` on its rows) |
 | `file_size` | BIGINT | File size in bytes |
 | `file_mtime` | TIMESTAMP | File modification timestamp |
 | `rows_loaded` | BIGINT | Number of rows loaded |
@@ -142,16 +146,37 @@ ORDER BY loaded_at DESC;
 
 ### Metadata Columns
 
-Every loaded record gets four tracking columns appended:
+Every loaded record gets five tracking columns appended:
 
 | Column | Type | Description |
 |--------|------|-------------|
 | `_dango_filename` | VARCHAR | Name of the source file (e.g., `customers.csv`) |
+| `_dango_file_path` | VARCHAR | Path of the source file relative to the source folder (e.g., `2026-09/customers.csv`), with `/` separators on every operating system. A file outside the folder (an absolute `file_pattern`) shows its full path |
 | `_dango_file_mtime` | TIMESTAMP | File modification time when loaded |
 | `_dango_loaded_at` | TIMESTAMP | When the record was loaded into DuckDB |
 | `_dango_deleted` | BOOLEAN | `true` if the source file was deleted from disk |
 
-These columns let you trace any record back to its source file and know when it was loaded.
+These columns let you trace any record back to its source file and know when it was loaded. Do not name a column of your own `_dango_file_path`, in any letter case: Dango uses that name and refuses to sync a table that already has one it did not fill (see below).
+
+### Upgrading from 1.0.14 or earlier
+
+Rows loaded before 1.0.15 have no `_dango_file_path`. On the first sync after you upgrade, Dango fills it for every existing row and record of the source, in one step, without reloading any file. It works from the file records it already keeps: it checks that the rows match the records first, and changes nothing if it cannot prove that. A sync that is interrupted during the fill leaves the table as it was, and the next sync fills it.
+
+The fill refuses in these cases. A refusal changes nothing and the message says what to do:
+
+| Refusal | What it means | What to do |
+|---------|---------------|------------|
+| The rows do not match the files recorded as loaded | Rows were deleted or added outside a sync, or an earlier sync stopped part-way | `dango sync my_files --full-refresh` |
+| Two or more files with the same name are recorded as loaded and are still in the source folder | An earlier version loaded both, and their rows cannot be told apart | Move or rename one of them out of the source folder, or run `--full-refresh` |
+| The table already has a `_dango_file_path` column that Dango did not fill (any letter case) | Dango will not overwrite your column | Rename your column, as the message shows (`ALTER TABLE ... RENAME COLUMN ...` on the warehouse file), then sync again |
+| Two files recorded as loaded have one file path | Their rows cannot be told apart | `--full-refresh` |
+| The warehouse refused a change (a view in place of the table, a changed column type, a full disk) | The message names the error type only | Put the table back, or free disk space, and sync again; or `--full-refresh` |
+
+If only one of several same-named files recorded by an earlier version is still in the folder, Dango treats the others as gone, and loads that file again in the same sync to replace the rows. It prints a line when it does.
+
+**Going back to 1.0.14.** 1.0.14 ignores the two new columns, so it keeps working, but it writes empty paths for rows it loads. Running 1.0.15 again fills them at the next sync. 1.0.14 may print a schema-drift notice about the new column; nothing is lost. See also [Limitations](../../reference/limitations.md).
+
+**Limit.** Dango decides that a file is unchanged from its size and modified time. If you point an absolute `directory` at an unrelated folder that holds a file with the same name, size and modified time as a file already loaded, that file is read as unchanged and its rows are not replaced. Run `dango sync my_files --full-refresh` after repointing the source to a different folder.
 
 ---
 
@@ -270,6 +295,10 @@ A file has different columns than previously loaded files. Options:
 ### "All source files are missing or empty"
 
 The sync would have removed every row, so Dango stopped and kept your data. Check that the files are still in the source directory and are not empty. If you meant to clear the table, run `dango sync my_files --allow-empty-replace`.
+
+### "already has a column named _dango_file_path"
+
+The table has a column with that name (in any letter case) that Dango did not fill. Rename it as the message shows, then sync again. See [Upgrading from 1.0.14 or earlier](#upgrading-from-1014-or-earlier).
 
 ### "Multiple files share the same file name"
 
