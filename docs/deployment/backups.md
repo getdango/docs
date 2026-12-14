@@ -306,6 +306,10 @@ After a restore brings back the warehouse, Dango warns that the next sync can lo
 
 A `dbt/models/staging/sources_<source>.yml` file brought back from an older backup is recognised if Dango wrote it and you did not edit it, so later syncs can still add new tables to it.
 
+### If a server restore does not finish
+
+A server restore writes a marker (`.dango/state/restore_incomplete.json` on the server) before it changes the first project file and removes it after its last step. If your computer is killed or the connection is lost in between, the marker stays. Syncs on the server are then refused with "A restore of this server ... did not finish", and `dango remote status` shows "Restore not finished" in red. From your computer, run the restore again, or run `dango remote rollback --backup <path>` with the safety backup path the message prints. See [a restore did not finish](../workflows/troubleshooting.md#sync-stopped-a-restore-did-not-finish).
+
 ### If your computer drops out of a restore
 
 A restore, rollback, push or backup stops the web app and Metabase on the server and starts them again at the end. If your computer goes to sleep, the terminal closes or the network drops part-way, the server starts them again by itself about 10 minutes after the last progress, once no Dango step is still running there (it waits up to 2 hours for a long step). If that safety timer cannot be set up, the command says so and names `dango remote repair`.

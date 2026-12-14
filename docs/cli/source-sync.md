@@ -263,7 +263,7 @@ dango sync --full-refresh
 !!! warning
     A full refresh replaces the source's tables with what the source returns now, so rows it can no longer return are lost. For large sources, it can take significant time and API quota.
 
-For a database or API source with tables that are appended to or merged, the reload goes into a separate staging area first. The old tables are replaced together only after it succeeds. Your indexes on the replaced tables are made again in the same step. If the new rows break an index (for example a `UNIQUE` index), or no longer have a column it uses, the refresh fails and changes nothing; the message names the index and gives the `DROP INDEX` statement that removes it. For file sources, see [Local Files](../data-sources/local-files/index.md#what-a-full-refresh-does).
+For a database or API source with tables that are appended to or merged, the reload goes into a separate staging area first. The old tables are replaced together only after it succeeds. Your indexes on the replaced tables are made again in the same step. If the new rows break an index (for example a `UNIQUE` index), or no longer have a column it uses, the refresh fails and changes nothing; the message names the index and gives the `DROP INDEX` statement that removes it. For file sources, see [Local Files](../data-sources/local-files/index.md#what-a-full-refresh-does). A full refresh is also the way on when Dango stops a plain sync to protect your data (no saved sync position, a moved `dataset_name`, a load that failed part-way): see [Troubleshooting](../workflows/troubleshooting.md#syncs-dango-stops-to-protect-your-data).
 
 ### Staging Model Failures
 

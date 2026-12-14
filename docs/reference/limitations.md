@@ -46,7 +46,7 @@ Things you can hit in Dango 1.0.15 that are understood and not fixed in this rel
 | **Running `dango dashboard provision` again creates another copy of the dashboard.** | Delete the extra copy in Metabase. |
 | **An error raised by a dbt macro you wrote can carry table values** into the stored failure reason, logs and notifications. | Do not put row values in your own error messages. |
 | **If `dango db clean` is force-killed just as it finishes, and you then add a source with the same name as one it removed,** that source's first sync can skip older rows without a warning. | Run that first sync with `--full-refresh`. |
-| **Going back to 1.0.14 and then upgrading again can leave tables with missing or duplicated rows,** without a warning. | Avoid going back and forth. If you have to, let every sync finish first, and after upgrading again run `--full-refresh` for sources that can still return all their data. |
+| **Going back to 1.0.14 and then upgrading again can leave tables with missing or duplicated rows,** without a warning. 1.0.14 reads dlt's machine-wide folder, which 1.0.15 no longer updates, so it continues from an older position. | Avoid going back and forth. If you have to, let every sync finish first, and after upgrading again run `--full-refresh` for sources that can still return all their data. |
 | **`orjson` 3.13.0, installed through `dlt`, has published security advisories with no fixed release yet.** It concerns JSON read from your data sources. | Connect only sources you trust, and upgrade Dango when a release with a fixed version is available. |
 | **Some misspelled or misplaced settings are silently ignored.** `dango validate` warns about unknown keys inside a source block, but not everywhere. | Run `dango validate`, and check spelling against the [Configuration Reference](configuration.md). |
 | **A table that first appears in a later sync is not added to a `sources_<source>.yml` file that you edited, or that an earlier version wrote.** | Add the table under `tables:` in that file. The sync names the file and the tables. |
@@ -79,10 +79,22 @@ Things to know about the file path recorded for each row of a `csv` or `local_fi
 | Issue | What to do |
 |---|---|
 | **The first sync after upgrading can refuse** when rows were changed outside a sync, when two same-named files recorded by an earlier version are both still in the folder, or when your table already has a column named `_dango_file_path` (any letter case). Nothing is changed. | Follow the message: rename or move one file, rename your column, or run `dango sync <source> --full-refresh`. |
-| **Repointing an absolute `directory` to an unrelated folder** that holds a file with the same name, size and modified time as a file already loaded reads that file as unchanged. | Run `dango sync <source> --full-refresh` after repointing. |
+| **Changing `directory` (absolute or relative) to an unrelated folder** that holds a file at the same path below it, with the same size and a modified time that is not newer, reads that file as unchanged. | Run `dango sync <source> --full-refresh` after repointing. |
 | **Going back to 1.0.14 writes empty file paths** for rows it loads. | Upgrade again; the next sync fills them. |
-## Windows
 
+## Sync positions and restores in 1.0.15
+
+Things to know about the saved sync position of each source (see [Troubleshooting](../workflows/troubleshooting.md#syncs-dango-stops-to-protect-your-data)).
+
+| Issue | What to do |
+|---|---|
+| **On a cloud server, a deleted `.dlt/pipelines` folder is not detected.** The check that stops a sync with no saved position is off where `DLT_DATA_DIR` is set, which is how the server runs. The next sync starts from the beginning, and tables that add rows each sync get rows a second time. | Do not delete the folder. If it happened, run `dango sync <source> --full-refresh` for each source that can still return all its data. |
+| **After a restore the first sync starts from the beginning** and can store rows the restored warehouse already holds a second time in tables that add rows each sync. Dango prints a note and does not stop the sync. | Run `dango sync <source> --full-refresh` after the restore, or check for repeated keys (see [Troubleshooting](../workflows/troubleshooting.md#after-a-restore-the-first-sync-starts-from-the-beginning)). |
+| **A load that failed for good part-way stops plain syncs until a full refresh.** Rows the source no longer returns are lost by that refresh. | See [Troubleshooting](../workflows/troubleshooting.md#sync-stopped-an-earlier-load-failed-part-way). |
+| **A full refresh that fails after replacing the tables, and a failure after a load has already finished, can leave the old position saved,** so the next plain sync reads some rows again. Append tables then hold them twice. | Run `dango sync <source> --full-refresh` again before the next plain sync. |
+| **Two projects on one computer that share one `DLT_DATA_DIR`** share positions again. | Leave `DLT_DATA_DIR` unset on a computer where you run several projects. |
+
+## Windows
 
 **Dango 1.0.14 does not support Windows.** The PowerShell installer failed in testing, and the web app and several local commands use calls that exist only on Unix, so installing by hand does not make it work.
 

@@ -193,7 +193,7 @@ If only one of several same-named files recorded by an earlier version is still 
 
 **Going back to 1.0.14.** 1.0.14 ignores the two new columns, so it keeps working, but it writes empty paths for rows it loads. Running 1.0.15 again fills them at the next sync. 1.0.14 may print a schema-drift notice about the new column; nothing is lost. See also [Limitations](../../reference/limitations.md).
 
-**Limit.** Dango decides that a file is unchanged from its size and modified time. If you point an absolute `directory` at an unrelated folder that holds a file with the same name, size and modified time as a file already loaded, that file is read as unchanged and its rows are not replaced. Run `dango sync my_files --full-refresh` after repointing the source to a different folder.
+**Limit.** Dango decides that a file is unchanged from its path below the source folder, its size and its modified time. If you change `directory` (absolute or relative) to an unrelated folder that holds a file at the same path below it, with the same size and a modified time that is not newer than the one recorded, that file is read as unchanged and its rows are not replaced. Run `dango sync my_files --full-refresh` after repointing the source to a different folder.
 
 ---
 

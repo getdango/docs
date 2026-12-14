@@ -206,11 +206,14 @@ The `.dlt/` directory contains dlt pipeline configuration.
 ```
 .dlt/
 ├── config.toml       # Pipeline settings (destination, etc.)
-└── secrets.toml      # API keys, OAuth tokens (git-ignored)
+├── secrets.toml      # API keys, OAuth tokens (git-ignored)
+└── pipelines/        # Saved sync positions and waiting rows (created by Dango, never committed)
 ```
 
 **What to commit**: `config.toml`
-**What to ignore**: `secrets.toml`
+**What to ignore**: `secrets.toml`, `pipelines/`
+
+`pipelines/` holds how far each source has been read. It is specific to this project (Dango 1.0.14 and earlier kept it in `~/.dlt/pipelines`, shared by every project on the computer). It is not part of Dango's backups, so copying or moving a project without it makes the next sync of a source that already has data stop with a message that names `dango sync <source> --full-refresh`. Do not delete it. See [Troubleshooting](../workflows/troubleshooting.md#syncs-dango-stops-to-protect-your-data).
 
 ---
 
