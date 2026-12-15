@@ -336,7 +336,7 @@ sources:
 
 | Field | Required | Default | Description |
 |-------|----------|---------|-------------|
-| `directory` | Yes | `data/uploads/{name}` | Directory containing files to load |
+| `directory` | Yes | `data/uploads/{name}` | Directory containing files to load. When the source wizard or an agent (MCP `create_source` / `update_source`) sets it, it must be inside the project, and a path with `..` after a folder that does not exist yet (for example `new/../x`) is refused: write the folder directly. A path you set by hand in `sources.yml` is not checked this way. |
 | `file_pattern` | No | `*` | Glob pattern to filter files |
 | `date_format` | No | not set | How the dates in the files are written, as a `strptime` layout such as `'%d/%m/%Y'` (day first), `'%m/%d/%Y'` (month first) or `'%d/%m/%y'` (two-digit year). When set, every column whose values are all dates is read this way. |
 | `timestamp_format` | No | not set | The same for date-and-time columns, for example `'%d/%m/%Y %H:%M:%S'` or `'%m/%d/%Y %I:%M %p'`. |

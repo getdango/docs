@@ -779,7 +779,9 @@ This is not a Dango issue — it affects any tool making API calls from cloud in
 Dango 1.0.15 stops a sync in a few situations where carrying on would load rows twice, skip rows or remove another source's rows. A stopped sync loads nothing. The message says why and which command to run. Do not delete folders under `.dlt/` to get past a stop: it does not help, and on a server it makes the next sync load rows a second time.
 
 !!! note "Where Dango keeps its sync positions"
-    Dango remembers how far each source has been read in `<project>/.dlt/pipelines`. Dango 1.0.14 and earlier kept these positions in one folder for the whole computer (`~/.dlt/pipelines`), so two projects with a source of the same name shared one. In 1.0.15 each project has its own folder. The first sync after you upgrade copies the positions that belong to this project into it and prints which ones; the old folder is left as it was. The folder has its own `.gitignore` so it is never committed. Dango's backup archives do not include it. Do not edit or delete it.
+    Dango remembers how far each source has been read in `<project>/.dlt/pipelines`. Dango 1.0.14 and earlier kept these positions in one folder for the whole computer (`~/.dlt/pipelines`), so two projects with a source of the same name shared one. In 1.0.15 each project has its own folder. The first sync after you upgrade copies the positions that belong to this project into it and prints which ones; the old folder is left as it was. The folder has its own `.gitignore` so it is never committed. Dango's backup archives do not include it. Do not edit or delete the project's folder.
+
+    You can delete `~/.dlt/pipelines/<name>` once every project on this computer that used it has synced with 1.0.15. Delete it sooner and a project that has not synced yet has no position to copy, so its sync stops (see below) until a full refresh. Keep it if you may go back to 1.0.14 without `DLT_DATA_DIR` (see [Limitations](../reference/limitations.md#known-issues-in-1015)).
 
 ### Sync stopped: no saved sync position
 
@@ -797,6 +799,14 @@ Rows the source no longer returns are lost, so check first that it can still ret
 
 A source whose tables are all replaced on every sync, or merged on a primary key, is not stopped, because loading it again changes nothing. A full refresh is never stopped by this check. See [Limitations](../reference/limitations.md#sync-positions-and-restores-in-1015) for where the check does not apply.
 
+### Sync stopped: the saved sync position is out of date
+
+**Symptom:** a sync fails with "was not synced: neither this project's saved sync position (...) nor the one in ~/.dlt/pipelines/... is the position the warehouse last loaded", or "... cannot be used in its place". Nothing was loaded. After going back to 1.0.14 and upgrading again you may instead see a note "continuing from the saved sync position in ~/.dlt/pipelines/...: it is the one the warehouse last loaded": that sync is correct and needs nothing.
+
+**Cause:** Dango 1.0.14 ran on this project (or the machine-wide folder was changed by hand) after 1.0.15 saved its position, and neither position is the one the warehouse last loaded, or the newer one was made in another project folder, is a link or cannot be read.
+
+**Resolution:** run `dango sync my_source --full-refresh` (rows the source no longer returns are lost). If the message says the warehouse could not be read, run the sync again when no other sync, dbt run or tool is writing it. This check does not run on a server.
+
 ### Sync stopped: the source moved to another dataset
 
 **Symptom:** a sync fails with "its dataset_name changed from X to Y, and X still holds its table(s) ...". Nothing was loaded.
@@ -807,7 +817,7 @@ A source whose tables are all replaced on every sync, or merged on a primary key
 
 ### Sync stopped: an earlier load failed part-way
 
-**Symptom:** a sync fails with "Plain syncs of 'my_source' are stopped: an earlier sync's load failed for good after part of it was written to the warehouse". The message lists the tables that may hold rows twice or lack rows, and the load id of the rows that were written (column `_dlt_load_id`).
+**Symptom:** a sync fails with "Plain syncs of 'my_source' are stopped: an earlier sync's load failed for good after part of it was written to the warehouse". The message lists the tables that may hold rows twice or lack rows, and the load id of the rows that were written (column `_dlt_load_id`). After a sync that failed once its load was written (for example the Metabase restart or a check after the load failed), the text says instead "an earlier sync failed after its load was written to the warehouse, and the position from before that sync was put back"; the resolution is the same.
 
 **Cause:** one table of a load failed for good (dlt does not retry it) after other tables had already been written. Whichever saved position the next plain sync used would either store the written rows a second time or skip the rows that failed.
 
