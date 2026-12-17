@@ -271,7 +271,7 @@ If a source's data loads but its staging models cannot be generated, the sync st
 
 ### Row Counts in Sync Messages
 
-The number in a sync message is the total the source's tables hold after the sync, not the rows this run added. The messages read "Tables now hold N rows" or "tables hold N rows" (CLI, activity log, schedule log, Slack "Rows in tables" and the source history column). The value stored in the history is unchanged.
+The number in a sync message is the row count, after the sync, of the tables this sync loaded into. It is not the number of rows this run added. A table the sync did not load into (for example an append table that got no new rows) is not counted, so the number can be lower than the total the source holds. The messages read "N rows in the tables this sync loaded" (CLI, activity log, schedule log, Slack "Rows in the tables this sync loaded" and the source history column header). The value stored in the history is unchanged.
 
 ### Time Limits
 
