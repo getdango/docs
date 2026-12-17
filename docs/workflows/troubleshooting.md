@@ -860,11 +860,27 @@ When a restore finishes, it removes its marker and syncs run again. If no backup
 
 ### A full refresh failed after replacing the tables
 
-**Symptom:** a full refresh of a database or API source ends with "replaced its tables, but then failed before it saved the new sync position" (or "Stopped after the full refresh of ... replaced its tables").
+**Symptom:** a full refresh of a database or API source ends with "replaced its tables, but then failed before it saved the new sync position" (or "Stopped after the full refresh of ... replaced its tables"). If Ctrl+C or a stop signal arrived just as the replacement was committed, and Dango cannot tell whether it went through, the message says the tables "may already hold the refreshed rows while the saved sync position is still the old one". A later plain sync is refused with "Plain syncs of 'my_source' are stopped: a full refresh of it did not finish".
 
-**Cause:** the refresh swapped the new tables in, then an error or Ctrl+C came before it saved the new position. The refreshed data is in place, but the old position is still saved.
+**Cause:** the refresh was stopped (an error, Ctrl+C, a time limit or a kill) while it replaced the tables or just after, before it saved the new position. The refreshed data may already be in place, but the old position is still saved. A plain sync would then read the rows added since the previous sync again, and tables that add rows each sync (append) would store them twice. So Dango refuses plain syncs of the source, and of any source that shares its `pipeline_name`, until the full refresh has been run again and has finished. Dango writes this stop just before it replaces the tables; if it cannot write it, nothing is replaced.
 
-**Resolution:** run `dango sync my_source --full-refresh` again before the next plain sync. Until then a plain sync reads the rows added since the previous sync again, and append tables get them twice. If the message says the position was saved ("The refreshed data is in place"), there is nothing to do.
+**Resolution:** run `dango sync my_source --full-refresh` again. When it finishes, plain syncs run again. Rows the source no longer returns are lost by a full refresh, so check first that it can still return what you need. If the message says the position was saved, there is nothing to do.
+
+### Sync stopped: the project is in your home folder
+
+**Symptom:** every sync fails with `project_in_shared_dlt_folder`, and `dango init` in your home folder refuses.
+
+**Cause:** a project made in the home folder by an earlier version used dlt's machine-wide `~/.dlt/pipelines` as its own, so `dango source remove`, `dango db clean` and `--full-refresh` could delete or rewrite the saved sync state of other dlt pipelines and of 1.0.14 projects. 1.0.15 deletes, moves and rewrites none of it, refuses a local `dango backup restore` of such a project (nothing is restored) and refuses every sync of it. Run as root, root's own home folder is not counted. A server layout with `DLT_DATA_DIR=<project>/.dlt` is unaffected.
+
+**Resolution:** the message lists the files to copy into a new folder. Run `dango init` in a folder of its own, and copy them there.
+
+### A sync waits for another source, then is refused
+
+**Symptom:** a sync prints that it is waiting for another sync of a source that uses the same dlt `pipeline_name`, then, after 300 seconds, fails with `already_running` and loads nothing.
+
+**Cause:** sources that share a `pipeline_name` share one pipeline folder, so only one of their syncs runs at a time (the name is compared without regard to letter case). The second sync waits up to 300 seconds for the first to finish. Sources with no dlt pipeline (`csv`, `local_files`) take no such lock.
+
+**Resolution:** run the sync again when the first has finished. To stop sources waiting for each other, give each its own `pipeline_name` (`dango validate` warns about a shared one). A `--full-refresh` of a source whose `pipeline_name` is shared is refused until you do.
 
 ### "Saved position moved up to the data waiting to load"
 

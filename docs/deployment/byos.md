@@ -228,7 +228,6 @@ Services:
   ✓ Caddy (running)
   ✓ Docker (running)
 
-Last sync: 2 minutes ago
 Sources: 3 configured, 3 healthy
 ```
 

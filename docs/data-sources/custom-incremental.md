@@ -152,7 +152,7 @@ LEFT JOIN {{ ref('corrections') }} AS c
 
 ## Settings to Keep Unique
 
-- Give each `dlt_native` source its own `pipeline_name`. Leaving it unset uses the source name, which is already unique.
+- Give each `dlt_native` source its own `pipeline_name`. Leaving it unset uses the source name, which is already unique. Two sources that share one share saved positions: their syncs run one after the other (the second waits up to 300 seconds, then is refused with `already_running`), and a `--full-refresh` of either is refused.
 - Leave `dataset_name` unset unless you need it. The default schema is `raw_<source name>`. Do not point two sources at the same one.
 - Treat the `raw` and `raw_*` schemas, including those ending in `_staging`, as Dango's own. Put your own tables elsewhere.
 

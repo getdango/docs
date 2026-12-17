@@ -269,6 +269,10 @@ For a database or API source with tables that are appended to or merged, the rel
 
 If a source's data loads but its staging models cannot be generated, the sync still counts as a success and the exit code does not change. The reason is printed and saved in the sync history, and the source's history in the Web UI shows it in a yellow row.
 
+### Row Counts in Sync Messages
+
+The number in a sync message is the total the source's tables hold after the sync, not the rows this run added. The messages read "Tables now hold N rows" or "tables hold N rows" (CLI, activity log, schedule log, Slack "Rows in tables" and the source history column). The value stored in the history is unchanged.
+
 ### Time Limits
 
 A sync never limits itself. A limit applies only when something else starts the sync for you.
@@ -280,13 +284,15 @@ A sync never limits itself. A limit applies only when something else starts the 
 | Web UI, including the first sync after a deploy | 60 minutes |
 | File watcher | 60 minutes |
 | [Schedule](../scheduling-monitoring/scheduled-syncs.md) | `timeout_minutes`, 60 by default |
-| `dango remote sync` and MCP `remote_sync` | 60 minutes, enforced on the server, with or without `--wait` |
+| `dango remote sync` and MCP `remote_sync` | 60 minutes for the whole command (load, dbt and the steps after it), enforced on the server, with or without `--wait`; it cannot be raised |
 
 At the limit the sync and the processes it started are stopped. On macOS and Linux the sync is first asked to stop, and is killed if it has not ended after 60 seconds. On Windows it is ended at once.
 
 ### One Sync per Source at a Time
 
 Two syncs of the same source cannot run at once (a double click on Sync, a schedule, `dango sync`, the file watcher or an agent). A second start fails at once for that source, loads and changes nothing, and says that a sync of the source is already running, with that process's ID and start time. Other sources in the same run still sync. Run it again when the first sync has finished; the file watcher does not retry by itself. The guard is released when the syncing process ends, however it ends.
+
+Syncs of two dlt sources that share a `pipeline_name` also do not run at the same time. The second says so and waits up to 300 seconds for the first to finish; if the first is still running then, the second is refused with `already_running` and changes nothing. See [Troubleshooting](../workflows/troubleshooting.md#a-sync-waits-for-another-source-then-is-refused).
 
 ### Dev Mode
 

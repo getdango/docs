@@ -247,7 +247,7 @@ your project. Without one they return an error telling you to run `dango deploy`
 
 | Tool | Purpose |
 |------|---------|
-| `remote_status()` | The server's resources, services, DuckDB size, versions, last syncs, last deployment and backup. |
+| `remote_status()` | The server's resources, services, DuckDB size, versions, last deployment and backup. |
 | `remote_history(limit=10)` | Recent deployments from the server's deploy journal, newest first. |
 | `remote_logs(service="dango", lines=100)` | Tail of the `dango`, `caddy` or `metabase` log. `lines` is clamped to 1 through 500 and output is capped at 200 KB. Only secret patterns are redacted; log text can still contain non-secret personal data. |
 | `remote_query(sql, timeout=30)` | Read-only `SELECT` against the deployed warehouse (`timeout` 1 to 120 seconds). PII-flagged columns are masked by name, using both your local findings and the server's. |

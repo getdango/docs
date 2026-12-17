@@ -371,7 +371,7 @@ dango remote sync my_source --full-refresh --wait
 dango remote sync my_source --backfill 7d --wait
 ```
 
-The server stops a sync started this way after 60 minutes, with or without `--wait`; closing your connection does not stop it earlier. With `--wait`, a sync that reaches the limit is reported as failed, with a message that it was stopped at the limit. If the server had to kill it, or the SSH connection was lost, the outcome is reported as unknown. For a longer sync, use a [schedule](../scheduling-monitoring/scheduled-syncs.md) with a larger `timeout_minutes`.
+The server stops a sync started this way after 60 minutes, with or without `--wait`; closing your connection does not stop it earlier. The limit covers the whole command, not only the load: the load (of any source type), the dbt step and the steps after it. It cannot be raised. With `--wait`, a sync that reaches the limit is reported as failed, with a message that it was stopped at the limit. If the server had to kill it, or the SSH connection was lost, the outcome is reported as unknown. For a longer sync, use a [schedule](../scheduling-monitoring/scheduled-syncs.md) with a larger `timeout_minutes`.
 
 Without `--wait`, the command launches the sync in the background on the server and checks only the first 2 seconds: it reports a failed start (for example the project directory cannot be entered, or the command exits with an error within that time). A sync that fails later is not reported by this command; check `dango remote status`.
 

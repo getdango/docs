@@ -431,6 +431,8 @@ dbt DuckDB connection configuration.
 
 **Location**: `dbt/profiles.yml`
 
+Dango's own `.gitignore` keeps this file out of version control, so a git clone of a project has none. `dango sync` and `dango run` recreate it from the `profile:` in `dbt/dbt_project.yml` (they print `Recreated dbt/profiles.yml`); the web upload, scheduler, MCP and file watcher do the same before they start dbt. A file or link already there is never replaced, and `dango validate` and `dango sync --dry-run` only report it. Dango refuses, without writing, when `dbt/dbt_project.yml` is missing, is not valid YAML or does not name a plain profile (letters, digits and `_`). A hand-edited name that YAML reads as a boolean or null when unquoted (`profile: yes`, `on`, `true`, `null`) is one of these: quote it in `dbt_project.yml`, or write `dbt/profiles.yml` yourself. If the file cannot be written (for example a read-only `dbt/` folder), `dango sync` and `dango run` stop and say so.
+
 **Auto-generated content**:
 ```yaml
 duckdb:
