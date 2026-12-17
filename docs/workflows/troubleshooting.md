@@ -868,15 +868,15 @@ When a restore finishes, it removes its marker and syncs run again. If no backup
 
 ### Sync stopped: the project is in your home folder
 
-**Symptom:** every sync fails with `project_in_shared_dlt_folder`, and `dango init` in your home folder refuses.
+**Symptom:** every sync fails with "This project is in <folder>, so its .dlt/pipelines is dlt's machine-wide folder ... Dango does not sync a project here" (`error_type` `project_in_shared_dlt_folder` in the sync history and MCP results), and `dango init` in your home folder refuses.
 
 **Cause:** a project made in the home folder by an earlier version used dlt's machine-wide `~/.dlt/pipelines` as its own, so `dango source remove`, `dango db clean` and `--full-refresh` could delete or rewrite the saved sync state of other dlt pipelines and of 1.0.14 projects. 1.0.15 deletes, moves and rewrites none of it, refuses a local `dango backup restore` of such a project (nothing is restored) and refuses every sync of it. Run as root, root's own home folder is not counted. A server layout with `DLT_DATA_DIR=<project>/.dlt` is unaffected.
 
-**Resolution:** the message lists the files to copy into a new folder. Run `dango init` in a folder of its own, and copy them there.
+**Resolution:** make a new folder for the project and copy into it only the files the message lists. Leave everything else in the home folder's `.dango` and `.dlt` where it is: they also hold Dango's machine-wide files and other pipelines' state. Then run `dango sync` in the new folder. A source whose saved position stayed behind is refused there with the way on (`dango sync <source> --full-refresh`).
 
 ### A sync waits for another source, then is refused
 
-**Symptom:** a sync prints that it is waiting for another sync of a source that uses the same dlt `pipeline_name`, then, after 300 seconds, fails with `already_running` and loads nothing.
+**Symptom:** a sync prints that it is waiting for another sync of a source that uses the same dlt `pipeline_name`, then, after 300 seconds, fails with `already_running` and loads nothing: "Source 'x' was not synced: a sync of source 'y', which uses the same dlt pipeline 'p', was still running ... after waiting 300 seconds".
 
 **Cause:** sources that share a `pipeline_name` share one pipeline folder, so only one of their syncs runs at a time (the name is compared without regard to letter case). The second sync waits up to 300 seconds for the first to finish. Sources with no dlt pipeline (`csv`, `local_files`) take no such lock.
 

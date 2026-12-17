@@ -290,7 +290,7 @@ At the limit the sync and the processes it started are stopped. On macOS and Lin
 
 ### One Sync per Source at a Time
 
-Two syncs of the same source cannot run at once (a double click on Sync, a schedule, `dango sync`, the file watcher or an agent). A second start fails at once for that source, loads and changes nothing, and says that a sync of the source is already running, with that process's ID and start time. Other sources in the same run still sync. Run it again when the first sync has finished; the file watcher does not retry by itself. The guard is released when the syncing process ends, however it ends.
+Two syncs of the same source cannot run at once (a double click on Sync, a schedule, `dango sync`, the file watcher or an agent). A second start fails at once for that source, loads and changes nothing, and says that a sync of the source is already running, with that process's ID and start time. Other sources in the same run still sync. Run it again when the first sync has finished. The file watcher, and a file upload that asked for a sync, run the refused source again by themselves, once, when its sync has ended; a click on Sync in the Web UI is not repeated. The guard is released when the syncing process ends, however it ends.
 
 Syncs of two dlt sources that share a `pipeline_name` also do not run at the same time. The second says so and waits up to 300 seconds for the first to finish; if the first is still running then, the second is refused with `already_running` and changes nothing. See [Troubleshooting](../workflows/troubleshooting.md#a-sync-waits-for-another-source-then-is-refused).
 
