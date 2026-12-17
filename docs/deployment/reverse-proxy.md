@@ -63,8 +63,9 @@ server {
     ssl_certificate     /etc/ssl/dango.example.com.crt;
     ssl_certificate_key /etc/ssl/dango.example.com.key;
 
-    # nginx limits request bodies to 1 MB by default; allow file uploads
-    client_max_body_size 100m;
+    # nginx limits request bodies to 1 MB by default; Dango accepts files up to 100 MB,
+    # so allow for the form overhead
+    client_max_body_size 110m;
 
     location / {
         proxy_pass http://127.0.0.1:8800;
@@ -85,7 +86,7 @@ Use `$http_host`, not `$host`: it keeps the port, which matters if you listen on
 
 ## Sign-In Rate Limits
 
-Behind a proxy, every request arrives from `127.0.0.1`, so all users share one rate limit. Tell Dango to trust the proxy's `X-Forwarded-For`, in `.dango/project.yml`:
+Dango's web server takes the browser's address from `X-Forwarded-For` when the request comes from a proxy on `127.0.0.1`, so each user gets their own sign-in rate limit as long as the proxy sends that header (step 5). If your proxy does not, all users share one limit. You can also list the proxy explicitly, in `.dango/project.yml`:
 
 ```yaml
 auth:

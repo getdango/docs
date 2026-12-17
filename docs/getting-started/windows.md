@@ -107,7 +107,7 @@ Check that `dango.exe` is there, then add that folder to your `PATH` ("Edit envi
 
 - **Deploying does not run on Windows itself.** `dango deploy` and `dango remote push` send files with `rsync`, which Windows does not provide. They stop before creating or changing anything. Run them from WSL (Windows Subsystem for Linux), macOS or Linux.
 - **Stopping a sync at its time limit ends it at once.** macOS and Linux first ask the sync to stop. See [Time Limits](../cli/source-sync.md#time-limits).
-- **Closing the console window** ends what was started from it, without the clean-up that Ctrl+C runs. See [Limitations](../reference/limitations.md#known-issues-in-1015).
+- **Closing the console window** is expected to end what was started from it, without the clean-up that Ctrl+C runs (not yet tested on a real Windows computer). See [Limitations](../reference/limitations.md#known-issues-in-1015).
 - **File permissions.** Dango creates files that hold secrets with owner-only permission bits (mode `0600`) on macOS and Linux. Windows does not enforce those bits: the files are protected by the permissions (ACLs) they inherit from their folder. Keep your project in a folder only you can read, for example under your user profile.
 - **PowerShell commands.** Examples in these docs that use `source venv/bin/activate` become `.\venv\Scripts\Activate.ps1`.
 

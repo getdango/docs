@@ -215,9 +215,9 @@ Admins can create new users via CLI or web UI. New users receive an invite link 
     Output:
 
     ```
-    User created successfully.
-    Invite link (expires in 72 hours):
-    http://localhost:8800/invite/#abc123def456...
+    User created: user@example.com
+    Invite link: http://localhost:8800/invite/#abc123def456...
+    Link expires in 72 hours. Share it securely.
     ```
 
 === "Web UI"

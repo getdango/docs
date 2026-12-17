@@ -61,12 +61,10 @@ Disable authentication for this project. Requests from the same machine (same or
 dango auth disable
 ```
 
-While authentication is disabled, `dango web` and `dango serve` listen on `127.0.0.1` only. Passing `--host 0.0.0.0` exposes the project to your network without sign-in. Restart a server that is already running for the change of address to apply.
-
 !!! warning
     Disabling auth removes access control for local requests. Run `dango auth enable` to turn it back on.
 
-With authentication off, `dango web` and `dango serve` listen only on this computer (127.0.0.1) unless you pass `--host`, and print one line saying so. Pass `--host 0.0.0.0` to keep listening on the network. `dango start`, cloud servers and projects with authentication on are unchanged.
+With authentication off, `dango web` and `dango serve` listen only on this computer (127.0.0.1) unless you pass `--host`, and print one line saying so. `--host 0.0.0.0` exposes the project to your network without sign-in. Restart a server that is already running for the new address to apply. `dango start` already listens on 127.0.0.1; cloud servers and projects with authentication on are unchanged.
 
 Once sign-in has been set up (`.dango/auth.db` exists), an `auth.yml` that is empty, has no `enabled` line, or has an `enabled` value that is not true or false (a blank, a string, a list or a mapping) keeps sign-in on. To turn it off, run `dango auth disable`. If the file is missing, run `dango auth enable` first, then `dango auth disable`. If you do not know the password, run `dango auth reset-password <email>`.
 

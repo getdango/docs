@@ -303,9 +303,10 @@ Server
   Domain: data.example.com
 
 Services
-  dango-web   active
-  caddy       active
-  metabase    running
+  Service         Status
+  dango-web       active
+  caddy           active
+  metabase        running
 
 Resources
   CPU: 4.0%

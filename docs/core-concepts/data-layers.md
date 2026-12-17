@@ -106,7 +106,7 @@ Raw tables store data as-loaded from sources:
 
 ## Duplicate Records
 
-How a sync writes rows is decided by the source: `merge` updates rows with the same primary key, `replace` rewrites the table, and `append` adds rows. There is no `deduplication` setting in `sources.yml`. To keep one row per key in the layers above, add the filter in a staging model; to keep change history, use a dbt snapshot. See [Deduplication](../data-sources/deduplication.md).
+How a sync writes rows is decided by the source: `merge` updates rows with the same primary key, `replace` rewrites the table, and `append` adds rows. Dango has no `deduplication` setting that changes how rows are loaded. To keep one row per key in the layers above, add the filter in a staging model; to keep change history, use a dbt snapshot. See [Deduplication](../data-sources/deduplication.md).
 
 ### Schema Naming Conventions
 

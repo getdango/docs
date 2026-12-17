@@ -222,11 +222,15 @@ Expected output (abridged): each section is drawn in a box. `dango-web` and `cad
 Server
   IP: 203.0.113.50
   Provider: BYOS
+  HTTP only (unencrypted)
+  Web ports are open in ufw unless you restricted them.
+  Enable HTTPS: dango remote domain set <domain>
 
 Services
-  dango-web   active
-  caddy       active
-  metabase    running
+  Service         Status
+  dango-web       active
+  caddy           active
+  metabase        running
 
 Resources
   CPU: 4.0%
@@ -237,8 +241,10 @@ Data
   DuckDB: 24.0 MB
 
 Backups
-  Off-site: yes (Spaces my-bucket)
-  Scheduled backups: enabled (daily at 02:00 UTC)
+  Off-site: NO: backups exist only on this server and are lost with it
+  To keep a copy off this server, run:
+    dango remote backup download --from-server -o <file>
+  Scheduled backups: not enabled (run dango remote backup enable)
 
 Versions
   Installed: 1.0.15

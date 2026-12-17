@@ -3,7 +3,7 @@
 How Dango handles duplicate records, and where to control it. Duplicates are handled in two places: when data is loaded into the raw layer, and in the dbt models built on top of it.
 
 !!! warning "There is no `deduplication` setting in sources.yml"
-    Earlier versions of this page showed a source-level `deduplication:` key. Dango does not have that setting, and a `sources.yml` that contains it fails to load. Delete the line if you added it.
+    Earlier versions of this page showed a source-level `deduplication:` key. Dango does not have that setting: a `sources.yml` with it at source level fails to load, so delete the line if you added it. (Inside a `google_sheets:` block the key is accepted but does nothing.)
 
 ---
 

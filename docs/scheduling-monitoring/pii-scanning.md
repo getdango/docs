@@ -239,7 +239,7 @@ Verify that:
 
 **spaCy model not found**
 
-See [The language model](#the-language-model) below.
+See [The language model](#the-language-model) above.
 
 **Scan taking too long**
 

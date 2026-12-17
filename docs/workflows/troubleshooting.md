@@ -743,6 +743,8 @@ Paste relevant config
 | "Compilation error" | dbt SQL invalid | Check model SQL |
 | "Connection refused" | Service not running | Run `dango start` |
 | "Permission denied" | File access issue | Check file permissions |
+| "Dango does not sync a project here" | Project is in the home folder | See [the project is in your home folder](#sync-stopped-the-project-is-in-your-home-folder) |
+| "which uses the same dlt pipeline" | Another source on the same pipeline is syncing | See [a sync waits for another source](#a-sync-waits-for-another-source-then-is-refused) |
 | "Rate limit exceeded" | API throttling | Wait and retry |
 | "Could not acquire DbtLock" | Another sync running | See [DuckDB Locks](#duckdb-locks) |
 | "Schema drift requires attention" | Breaking schema change | See [Schema Drift](#schema-drift) |
