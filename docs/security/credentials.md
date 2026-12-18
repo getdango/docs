@@ -212,9 +212,15 @@ dango-backup-*
 .env*.backup
 ```
 
-When Dango backs up your `.env` before changing it, the backup is created readable by you only (`0600`) and matches the `.env*.backup` entry. Dango also warns during `dango upgrade`, `dango start` and cloud serve if it finds local backup locations that may predate this protection. It only reports them: it never opens, logs or deletes the files.
+When Dango backs up your `.env` before changing it, the backup is created readable by you only (`0600`) and matches the `.env*.backup` entry. New `.dlt/secrets.toml` files are created the same way, an existing one is tightened the next time Dango writes it, and each write goes through a temporary file so a crash does not leave it empty. Dango also warns during `dango upgrade`, `dango start` and cloud serve if it finds local backup locations that may predate this protection. It only reports them: it never opens, logs or deletes the files.
 
 The Metabase admin password is stored outside the project (OS keychain, or an owner-only file under `~/.dango/secrets/metabase/`), and is left out of cloud, scheduled and local safety backups. Projects created before Dango 1.0.10 are migrated automatically on their first `dango start` with Dango 1.0.11 or later. Older archives are cleaned the same way when you restore them.
+
+Windows does not enforce POSIX permission bits such as `0600`. There, these files are protected by the permissions (ACLs) they inherit from their folder, so keep projects and your user profile readable only by you.
+
+### Encryption key for stored passwords
+
+Dango encrypts the password it uses to sign each user into Metabase. The key is one per machine, kept in your operating system's keychain. Where no keychain is available, it keeps the key in `.dlt/.encryption_key` inside the project. When reading, Dango tries both, and it does not create a new key to read an old value. If neither key opens a value (for example after moving a project to another machine without its key), one message explains this and points to `dango auth metabase-repair <email>`, which creates a new password for that user.
 
 ## Credential Rotation
 

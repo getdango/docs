@@ -250,7 +250,6 @@ Each source type has its own config section using the source type name (or `gene
 | `type` | Yes | — | Source type from [catalog](source-catalog.md) |
 | `enabled` | No | `true` | Include in `dango sync` |
 | `description` | No | — | Human-readable description |
-| `deduplication` | No | — | Strategy: `none`, `latest_only`, `append_only`, `scd_type2` |
 | `empty_sync_policy` | No | `block` | What a sync does when it would leave a previously non-empty table empty: `block` or `allow` (see [below](#empty-sync-policy)) |
 
 ### Empty-sync policy
@@ -269,7 +268,7 @@ sources:
     empty_sync_policy: block   # or: allow
 ```
 
-The policy applies to syncs started from the CLI, the web UI and the scheduler. To override it for a single CLI run, use `dango sync <source> --allow-empty-replace` or `--block-empty-replace`. `dango source add` asks which behavior you want when you add a replace-mode source. Merge and append sources are not affected.
+The policy applies to syncs started from the CLI, the web UI and the scheduler. To override it for a single CLI run, use `dango sync <source> --allow-empty-replace` or `--block-empty-replace`. `dango source add` asks which behavior you want when you add a replace-mode source. The check works table by table: only tables that are replaced are protected. A merge or append table that returns nothing new is normal and passes, and in a source that mixes the two, only the replaced tables can block the sync.
 
 ### Editing Existing Sources
 
@@ -281,7 +280,9 @@ dango source edit
 dango source edit stripe_prod
 ```
 
-The edit command validates YAML syntax before saving.
+Before saving, the command checks that the file is a valid `sources.yml`. If it is not, it says what is wrong and leaves the original file unchanged.
+
+Source names must be unique, and capital letters do not make a name different (`Sales` and `sales` are the same). A file with a repeated name does not load until you rename one entry.
 
 ---
 
@@ -411,7 +412,7 @@ Your progress is not saved if the wizard exits before Step 5 (Save). Re-run `dan
 
 - [Source Catalog](source-catalog.md) — all 35 sources with auth types and capabilities
 - [Sync Modes](sync-modes.md) — how data is loaded (incremental, full refresh, date range)
-- [Deduplication](deduplication.md) — choose a strategy for handling duplicates
+- [Deduplication](deduplication.md) — where duplicate records are handled
 - [Local Files](local-files/index.md) — detailed guide for CSV, JSON, and Parquet imports
 - [Custom Sources](custom-sources.md) — build integrations with dlt_native
 - [Credential Management](../security/credentials.md) — managing API keys and secrets

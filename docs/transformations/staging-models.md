@@ -275,7 +275,7 @@ Dango's model generator supports 4 named deduplication strategies. When you run 
 
 ### `last_modified` (Auto-Generated)
 
-Keeps the most recent record based on a timestamp column. This is the only strategy that `dango generate` auto-detects — it triggers when columns named `updated_at`, `modified_at`, or `last_modified` exist in the source table.
+Keeps the most recent record based on a timestamp column. This is the only strategy that `dango generate` auto-detects — it triggers when the source table has an `updated_at` or `modified_at` column and a column whose name contains `id`.
 
 ```sql
 {{ config(materialized='table', schema='staging') }}

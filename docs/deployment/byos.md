@@ -45,7 +45,7 @@ The wizard connects to your server via SSH, validates the environment, and insta
     The `dango deploy --byos` summary ends with "Backups: not configured. BYOS backups live only on this server and are lost with it." and prints `dango remote backup download --from-server -o ./backup.tar.gz`. Secrets (`.env`, `.dlt/secrets.toml`) are not in backups by default. See [Backups](backups.md#where-backups-are-stored).
 
 !!! note "Host layout for runner isolation"
-    Keep `/srv/dango/project` on a normal directory rather than a bind mount. A restore that replaces a bind-mounted project can fall back to copy and delete, so an interruption may leave a partial replacement. If you widen the host's `net.ipv4.ip_local_port_range`, the notebook runner can reach other local services listening within that range; keep sensitive services outside it or restrict them separately.
+    Keep `/srv/dango/project` on a normal directory rather than a bind mount. A restore replaces `notebooks/` only by renaming it: if it cannot be renamed, or something is mounted inside it, the restore stops with a message and leaves `notebooks/` as it is. Because that can happen partway through a restore, unmount and run the restore again. If you widen the host's `net.ipv4.ip_local_port_range`, the notebook runner can reach other local services listening within that range; keep sensitive services outside it or restrict them separately.
 
 ---
 
@@ -216,20 +216,39 @@ After deployment completes, verify everything is working:
 dango remote status
 ```
 
-Expected output:
+Expected output (abridged): each section is drawn in a box. `dango-web` and `caddy` show `active` and `metabase` shows `running`.
 
 ```
-Server: 203.0.113.50
-Status: healthy
+Server
+  IP: 203.0.113.50
+  Provider: BYOS
+  HTTP only (unencrypted)
+  Web ports are open in ufw unless you restricted them.
+  Enable HTTPS: dango remote domain set <domain>
 
-Services:
-  ✓ Dango web server (running)
-  ✓ Metabase (running)
-  ✓ Caddy (running)
-  ✓ Docker (running)
+Services
+  Service         Status
+  dango-web       active
+  caddy           active
+  metabase        running
 
-Last sync: 2 minutes ago
-Sources: 3 configured, 3 healthy
+Resources
+  CPU: 4.0%
+  RAM: 1650 MB / 3916 MB (42.1%)
+  Disk: 6120 MB / 77376 MB (7.9%), 71256 MB free
+
+Data
+  DuckDB: 24.0 MB
+
+Backups
+  Off-site: NO: backups exist only on this server and are lost with it
+  To keep a copy off this server, run:
+    dango remote backup download --from-server -o <file>
+  Scheduled backups: not enabled (run dango remote backup enable)
+
+Versions
+  Installed: 1.0.15
+  ...
 ```
 
 Open `http://<your-server-ip>` in a browser and log in with the admin credentials from Step 3.

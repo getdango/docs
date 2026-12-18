@@ -110,7 +110,7 @@ sources:
     type: google_ads
     enabled: true
     description: Google Ads campaign performance
-    google_ads:
+    generic_config:
       start_date: "2024-01-01"
 ```
 

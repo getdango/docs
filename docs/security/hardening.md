@@ -192,7 +192,7 @@ Dango exposes a public health endpoint for monitoring:
 GET /api/health
 ```
 
-This endpoint returns minimal information (no sensitive data) and is designed for load balancer health probes and uptime monitoring services.
+This endpoint returns minimal information (no sensitive data) and is designed for load balancer health probes and uptime monitoring services. It answers 200 whenever the web server is up; to be alerted about dashboards too, check that `components.metabase` is `"ok"`. Use GET requests (`HEAD` answers 405). See [API: GET /api/health](../reference/api.md#get-apihealth).
 
 ### Uptime Monitoring Setup
 

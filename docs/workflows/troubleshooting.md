@@ -25,7 +25,13 @@ dango info --source my_source
 
 ### Symptom
 
-Sync or dbt run fails with "Database is locked" or "Could not acquire DbtLock".
+Sync or dbt run fails with a message like this, or with "Could not acquire DbtLock":
+
+```text
+Another Dango process is using the warehouse (PID 12345): a sync, dbt run, notebook, web server or MCP session. Wait for it to finish, then run the command again. Run `dango status` to see what is running.
+```
+
+The process number is shown only when it is known.
 
 ### Cause
 
@@ -737,9 +743,15 @@ Paste relevant config
 | "Compilation error" | dbt SQL invalid | Check model SQL |
 | "Connection refused" | Service not running | Run `dango start` |
 | "Permission denied" | File access issue | Check file permissions |
+| "Dango does not sync a project here" | Project is in the home folder | See [the project is in your home folder](#sync-stopped-the-project-is-in-your-home-folder) |
+| "which uses the same dlt pipeline" | Another source on the same pipeline is syncing | See [a sync waits for another source](#a-sync-waits-for-another-source-then-is-refused) |
 | "Rate limit exceeded" | API throttling | Wait and retry |
 | "Could not acquire DbtLock" | Another sync running | See [DuckDB Locks](#duckdb-locks) |
 | "Schema drift requires attention" | Breaking schema change | See [Schema Drift](#schema-drift) |
+| "has no saved sync position for it" | Saved sync state is missing | See [no saved sync position](#sync-stopped-no-saved-sync-position) |
+| "its dataset_name changed from" | Source moved to another dataset | See [moved to another dataset](#sync-stopped-the-source-moved-to-another-dataset) |
+| "Plain syncs of '...' are stopped" | An earlier load failed part-way | See [load failed part-way](#sync-stopped-an-earlier-load-failed-part-way) |
+| "A restore ... did not finish" | A restore was interrupted | See [restore did not finish](#sync-stopped-a-restore-did-not-finish) |
 | "OAuth token expired" | Token needs refresh | See [OAuth Token Expiry](#oauth-token-expiry) |
 
 ---
@@ -761,6 +773,120 @@ Some API providers (e.g., chess.com) block requests from cloud provider IP range
 - **Use a residential proxy** if the provider offers no allowlisting mechanism
 
 This is not a Dango issue — it affects any tool making API calls from cloud infrastructure.
+
+---
+
+## Syncs Dango stops to protect your data
+
+Dango 1.0.15 stops a sync in a few situations where carrying on would load rows twice, skip rows or remove another source's rows. A stopped sync loads nothing. The message says why and which command to run. Do not delete folders under `.dlt/` to get past a stop: it does not help, and on a server it makes the next sync load rows a second time.
+
+!!! note "Where Dango keeps its sync positions"
+    Dango remembers how far each source has been read in `<project>/.dlt/pipelines`. Dango 1.0.14 and earlier kept these positions in one folder for the whole computer (`~/.dlt/pipelines`), so two projects with a source of the same name shared one. In 1.0.15 each project has its own folder. The first sync after you upgrade copies the positions that belong to this project into it and prints which ones; the old folder is left as it was. The folder has its own `.gitignore` so it is never committed. Dango's backup archives do not include it. Do not edit or delete the project's folder.
+
+    You can delete `~/.dlt/pipelines/<name>` once every project on this computer that used it has synced with 1.0.15. Delete it sooner and a project that has not synced yet has no position to copy, so its sync stops (see below) until a full refresh. Keep it if you may go back to 1.0.14 without `DLT_DATA_DIR` (see [Limitations](../reference/limitations.md#known-issues-in-1015)).
+
+### Sync stopped: no saved sync position
+
+**Symptom:** a sync fails with "was not synced: the warehouse already holds its data (...), but this project has no saved sync position for it". Nothing was loaded.
+
+**Cause:** the warehouse already has rows for this source, but this project has no record of how far they were read. Starting from the beginning would load rows that are already there a second time. This happens when the project folder was copied or moved without `.dlt/pipelines`, when the position was made by another project folder (before 1.0.15 every project on a computer kept its positions together), or when the folder was deleted.
+
+**Resolution:** run a full refresh of that source. It reloads every table from the source and replaces the old rows:
+
+```bash
+dango sync my_source --full-refresh
+```
+
+Rows the source no longer returns are lost, so check first that it can still return everything you need. If the message says the warehouse could not be read, run the sync again when nothing else is using the warehouse.
+
+A source whose tables are all replaced on every sync, or merged on a primary key, is not stopped, because loading it again changes nothing. A full refresh is never stopped by this check. See [Limitations](../reference/limitations.md#sync-positions-and-restores-in-1015) for where the check does not apply.
+
+### Sync stopped: the saved sync position is out of date
+
+**Symptom:** a sync fails with "was not synced: neither this project's saved sync position (...) nor the one in ~/.dlt/pipelines/... is the position the warehouse last loaded", or "... cannot be used in its place". Nothing was loaded. After going back to 1.0.14 and upgrading again you may instead see a note "continuing from the saved sync position in ~/.dlt/pipelines/...: it is the one the warehouse last loaded": that sync is correct and needs nothing.
+
+**Cause:** Dango 1.0.14 ran on this project (or the machine-wide folder was changed by hand) after 1.0.15 saved its position, and neither position is the one the warehouse last loaded, or the newer one was made in another project folder, is a link or cannot be read.
+
+**Resolution:** run `dango sync my_source --full-refresh` (rows the source no longer returns are lost). If the message says the warehouse could not be read, run the sync again when no other sync, dbt run or tool is writing it. This check does not run on a server.
+
+### Sync stopped: the source moved to another dataset
+
+**Symptom:** a sync fails with "its dataset_name changed from X to Y, and X still holds its table(s) ...". Nothing was loaded.
+
+**Cause:** you changed the `dataset_name` of a `dlt_native` source. A normal sync carries on from the saved position and would load only new rows into the new dataset, which would then lack the rows loaded so far. If another source also loads into the old dataset, those old rows are the only copy of this source's history, and a later full refresh of the other source could remove them.
+
+**Resolution:** run `dango sync my_source --full-refresh`, which loads all of the source's rows into the new dataset, or set `dataset_name` back to the old value. If the message says the warehouse could not be read, run the sync again when nothing else is using it.
+
+### Sync stopped: an earlier load failed part-way
+
+**Symptom:** a sync fails with "Plain syncs of 'my_source' are stopped: an earlier sync's load failed for good after part of it was written to the warehouse". The message lists the tables that may hold rows twice or lack rows, and the load id of the rows that were written (column `_dlt_load_id`). After a sync that failed once its load was written (for example the Metabase restart or a check after the load failed), the text says instead "an earlier sync failed after its load was written to the warehouse, and the position from before that sync was put back"; the resolution is the same.
+
+**Cause:** one table of a load failed for good (dlt does not retry it) after other tables had already been written. Whichever saved position the next plain sync used would either store the written rows a second time or skip the rows that failed.
+
+**Resolution:** fix the cause shown in the source's sync history (a permission problem, a full disk, a column the warehouse rejects), then run:
+
+```bash
+dango sync my_source --full-refresh
+```
+
+This reloads the tables, which repairs them, and plain syncs run again. Rows the source no longer returns are lost. The message also names the stop file: deleting only that file lets plain syncs run again without a refresh, but rows that did not load may stay missing and rows may be stored twice. If several sources share one dlt `pipeline_name`, a full refresh is refused; the message then tells you to give each source its own `pipeline_name` first.
+
+### Sync stopped: a restore did not finish
+
+**Symptom, on your computer:** a sync fails with "A `dango backup restore` of this project did not finish". **On a server:** a sync fails with "A restore of this server did not finish", `dango remote status` prints "Restore not finished" in red, and the MCP `remote_status` tool returns `restore_unfinished`.
+
+**Cause:** a restore replaced the warehouse but was killed, or lost its connection, before it put the saved sync positions back in step. Syncing now could skip or duplicate rows.
+
+**Resolution:**
+
+- On your computer: run `dango stop`, then the `dango backup restore ... --yes` command the message prints (or restore another backup that includes the warehouse). `dango backup` lists your backups, including the safety backup taken before the unfinished restore.
+- On a server: from your computer, run the same restore again. The message also shows `dango remote rollback --backup <path>`, which puts the server back as it was before that restore. If you ran the restore again and it failed, its own error names the backup from before the earlier unfinished restore and the backup from before this run, and says which to use if the earlier restore did complete.
+
+When a restore finishes, it removes its marker and syncs run again. If no backup is left, the message names the marker file you can delete to sync anyway; rows loaded since the backup may then be missing or loaded twice.
+
+### After a restore, the first sync starts from the beginning
+
+**Symptom:** after `dango backup restore` or a server restore, the first sync of an incremental source prints a yellow "Note: '...' is starting from the beginning: a restore set its saved sync position aside".
+
+**Cause:** a restore always sets the saved position aside, because that position may be newer than the restored warehouse, and giving it back would skip the rows loaded since the backup. Tables that add rows each sync (append) can get rows the restored warehouse already holds a second time. Nothing is deleted and the sync is not stopped.
+
+**Resolution:** if the source can still return its full history, run `dango sync my_source --full-refresh`, which reloads the tables cleanly. Otherwise check the tables for repeated keys after the sync: `SELECT <key>, COUNT(*) FROM <schema>.<table> GROUP BY <key> HAVING COUNT(*) > 1`.
+
+### A full refresh is refused because rows are waiting to load
+
+**Symptom:** `dango sync my_source --full-refresh` fails with "rows from an earlier failed sync are still waiting to load for <resource>, which this full refresh ... would discard". Nothing was changed.
+
+**Cause:** an earlier sync extracted rows for a resource and failed before loading them. A full refresh that does not reload that resource would throw those rows away.
+
+**Resolution:** run `dango sync my_source` without `--full-refresh` so they load, then run the full refresh again. If that sync keeps failing on them, run the full refresh with that resource included instead: it reloads the resource from the start and replaces the waiting rows. If you removed the resource from the source, add it back under `resources:` in `.dango/sources.yml` for that one full refresh, and remove it again afterwards. Do not delete the pipeline folder instead: on your computer the plain sync and the full refresh are then both refused, and on a server the next sync loads rows a second time. `--allow-empty-replace` is the only other way past the refusal, and it empties the table.
+
+### A full refresh failed after replacing the tables
+
+**Symptom:** a full refresh of a database or API source ends with "replaced its tables, but then failed before it saved the new sync position" (or "Stopped after the full refresh of ... replaced its tables"). If Ctrl+C or a stop signal arrived just as the replacement was committed, and Dango cannot tell whether it went through, the message says the tables "may already hold the refreshed rows while the saved sync position is still the old one". A later plain sync is refused with "Plain syncs of 'my_source' are stopped: a full refresh of it did not finish".
+
+**Cause:** the refresh was stopped (an error, Ctrl+C, a time limit or a kill) while it replaced the tables or just after, before it saved the new position. The refreshed data may already be in place, but the old position is still saved. A plain sync would then read the rows added since the previous sync again, and tables that add rows each sync (append) would store them twice. So Dango refuses plain syncs of the source, and of any source that shares its `pipeline_name`, until the full refresh has been run again and has finished. Dango writes this stop just before it replaces the tables; if it cannot write it, nothing is replaced.
+
+**Resolution:** run `dango sync my_source --full-refresh` again. When it finishes, plain syncs run again. Rows the source no longer returns are lost by a full refresh, so check first that it can still return what you need. If the message says the position was saved, there is nothing to do.
+
+### Sync stopped: the project is in your home folder
+
+**Symptom:** every sync fails with "This project is in <folder>, so its .dlt/pipelines is dlt's machine-wide folder ... Dango does not sync a project here" (`error_type` `project_in_shared_dlt_folder` in the sync history and MCP results), and `dango init` in your home folder refuses.
+
+**Cause:** a project made in the home folder by an earlier version used dlt's machine-wide `~/.dlt/pipelines` as its own, so `dango source remove`, `dango db clean` and `--full-refresh` could delete or rewrite the saved sync state of other dlt pipelines and of 1.0.14 projects. 1.0.15 deletes, moves and rewrites none of it, refuses a local `dango backup restore` of such a project (nothing is restored) and refuses every sync of it. Run as root, root's own home folder is not counted. A server layout with `DLT_DATA_DIR=<project>/.dlt` is unaffected.
+
+**Resolution:** make a new folder for the project and copy into it only the files the message lists. Leave everything else in the home folder's `.dango` and `.dlt` where it is: they also hold Dango's machine-wide files and other pipelines' state. Then run `dango sync` in the new folder. A source whose saved position stayed behind is refused there with the way on (`dango sync <source> --full-refresh`).
+
+### A sync waits for another source, then is refused
+
+**Symptom:** a sync prints that it is waiting for another sync of a source that uses the same dlt `pipeline_name`, then, after 300 seconds, fails with `already_running` and loads nothing: "Source 'x' was not synced: a sync of source 'y', which uses the same dlt pipeline 'p', was still running ... after waiting 300 seconds".
+
+**Cause:** sources that share a `pipeline_name` share one pipeline folder, so only one of their syncs runs at a time (the name is compared without regard to letter case). The second sync waits up to 300 seconds for the first to finish. Sources with no dlt pipeline (`csv`, `local_files`) take no such lock.
+
+**Resolution:** run the sync again when the first has finished. To stop sources waiting for each other, give each its own `pipeline_name` (`dango validate` warns about a shared one). A `--full-refresh` of a source whose `pipeline_name` is shared is refused until you do.
+
+### "Saved position moved up to the data waiting to load"
+
+A sync can be killed after dlt has saved the rows it extracted but before it saved its new position (a Windows file lock, for example). The next sync moves the saved position up to those waiting rows first, prints this line, and loads them, so the rows are not extracted twice. There is nothing to do. If the position cannot be written, the sync stops with "Nothing was synced for '...'" and asks you to close whatever may use the pipeline folder (another sync, a virus scanner, a backup tool). Run the sync again.
 
 ---
 

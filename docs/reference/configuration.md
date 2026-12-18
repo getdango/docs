@@ -88,6 +88,7 @@ platform:
     - '*.parquet'
   watch_directories:
     - data/uploads
+  min_free_disk_gb: 5
 ```
 
 | Field | Type | Default | Description |
@@ -106,6 +107,9 @@ platform:
 | `workers` | integer | `null` | Uvicorn worker count (`null` = 1). Single worker is the default for both local and cloud. |
 | `watch_patterns` | list[string] | `["*.csv", "*.json", "*.jsonl", "*.ndjson", "*.parquet"]` | Glob patterns for file watch |
 | `watch_directories` | list[string] | `["data/uploads"]` | Directories to watch (relative to project root) |
+| `min_free_disk_gb` | number | `5` | Free disk space a sync needs before it starts, in GB. Fractions such as `0.5` are allowed; `0` turns off the check and its low-space warning |
+
+`min_free_disk_gb` is read at every sync. A negative or non-numeric value is rejected with a message naming the key. A sync blocked by it is recorded in sync history and the activity log.
 
 ### `auth` Section
 

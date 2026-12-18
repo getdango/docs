@@ -2,6 +2,9 @@
 
 This guide will help you install Dango on macOS, Linux, or Windows.
 
+!!! warning "Windows is experimental"
+    Windows support starts with Dango 1.0.15 and has been verified only partly; 1.0.14 does not support Windows. See [Windows](windows.md#what-has-been-verified) before you rely on it.
+
 ## Prerequisites
 
 ### Python 3.11–3.13 (Required)
@@ -52,27 +55,30 @@ This guide will help you install Dango on macOS, Linux, or Windows.
 
 === "Linux (Ubuntu/Debian)"
 
+    On Ubuntu 24.04 and Debian 12, the distribution's own Python is in the supported range:
+
     ```bash
     sudo apt update
-    sudo apt install python3.11 python3.11-venv python3-pip
+    sudo apt install python3 python3-venv python3-pip
     ```
+
+    Ubuntu 22.04 ships Python 3.10, which is too old. Install Python 3.11, 3.12 or 3.13 separately (python.org, pyenv, uv or the deadsnakes PPA). If your release ships Python 3.14 or newer, which is not supported yet, install 3.13 the same way.
 
 === "Linux (Fedora)"
 
     ```bash
-    sudo dnf install python3.11
+    sudo dnf install python3.13
     ```
 
 === "Windows"
 
-    - Download from [python.org](https://www.python.org/downloads/)
-    - OR install from Microsoft Store (search "Python 3.11")
+    - Download from [python.org](https://www.python.org/downloads/), or run `winget install Python.Python.3.12`
     - **Important:** Check "Add Python to PATH" during installation
 
 ### Docker Desktop (Required)
 
 !!! warning "Required For"
-    Docker is required for Metabase dashboards, Web UI, and dbt docs visualization.
+    Docker is required for Metabase dashboards and the dbt docs site, and by `dango start`. You can sync, transform and use the Web UI without it: see [Running Without Docker](../guides/without-docker.md).
 
 **Install Docker Desktop:**
 
@@ -106,8 +112,8 @@ docker --version
 ### Supported Platforms
 
 - macOS (Intel and Apple Silicon)
-- Linux (Ubuntu 20.04+, Debian 11+, Fedora 35+)
-- Windows 10/11
+- Linux, with Python 3.11&ndash;3.13 available
+- Windows 10/11 ([experimental](windows.md#what-has-been-verified))
 
 ---
 
@@ -157,28 +163,31 @@ The bootstrap installer creates a project directory, sets up a virtual environme
     irm https://getdango.dev/install.ps1 | iex
     ```
 
-!!! warning "Windows installer unverified in 1.0.14"
-    The PowerShell installer (`install.ps1`) failed in a test and has not been verified for Dango 1.0.14. A fix is planned for 1.0.15. If it fails, use the [manual installation](#manual-installation) steps with Python 3.11, 3.12 or 3.13.
+!!! warning "Windows is experimental"
+    The PowerShell installer is covered by automated tests on a Windows server image; it has not been run by hand on a Windows 10 or 11 desktop (a hand run on Windows 11 installed Dango from a zip instead). See [Windows](windows.md). If it fails, use the [manual installation](#manual-installation) steps with Python 3.11, 3.12 or 3.13.
+
+Behind a corporate proxy or a TLS-inspecting firewall? Read [Restricted Networks](../guides/restricted-networks.md) first.
 
 The installer will:
 
-1. Create a project directory
-2. Set up an isolated virtual environment
-3. Install Dango from PyPI
-4. Initialize your project interactively
+1. Check Python and Docker
+2. Ask whether to install into a virtual environment (recommended) or globally
+3. Ask whether to only install Dango, or also create a new project
+4. Install Dango from PyPI, and run `dango init` if you asked for a project
 
 ### What the Installer Does
 
-The installer detects your situation and responds appropriately:
+The installer looks at the folder you run it in:
 
 | Scenario | What Happens |
 |----------|--------------|
-| **Fresh install** | Creates project directory, sets up venv, installs Dango, runs `dango init` |
-| **Run in existing directory** | Prompts for confirmation, creates venv in current directory |
-| **Dango already installed** | Offers to upgrade to the latest version |
-| **Existing project (e.g., cloned from GitHub)** | Detects existing structure, installs/upgrades Dango, skips init |
+| **No Dango project here** | Asks for the install mode and whether to create a project. A new project goes in a new subdirectory with its own `venv` |
+| **Dango project with a `venv`** | Offers to install, upgrade or cancel |
+| **Dango project without a `venv`** (for example cloned from Git) | Offers to create the `venv` and install Dango; skips `dango init` |
 
-You'll be prompted at each decision point—nothing runs without your confirmation.
+If Docker is missing or not running, the installer asks whether to continue without it.
+
+On Linux and macOS, a global install refuses to run inside an active virtual environment, and refuses a Python that the operating system marks as externally managed (PEP 668), such as the system Python on recent Debian and Ubuntu. Use the virtual environment option, or `pipx install getdango`.
 
 ### Security-Conscious Installation
 

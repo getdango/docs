@@ -26,7 +26,7 @@ Dango is an open-source data platform that integrates dlt, dbt, DuckDB, and Meta
 
     ---
 
-    Step-by-step installation guide for macOS, Linux, and Windows
+    Step-by-step installation guide for macOS, Linux, and Windows (experimental)
 
 - :material-rocket-launch:{ .lg .middle } **[Quick Start](quick-start.md)**
 
@@ -53,7 +53,7 @@ Dango is an open-source data platform that integrates dlt, dbt, DuckDB, and Meta
 Before installing Dango, you'll need:
 
 - **Python 3.11–3.13** (Python 3.12 recommended)
-- **Docker Desktop** (required for Metabase and Web UI)
+- **Docker Desktop** (required for Metabase dashboards and `dango start`)
 - **10GB free disk space** (recommended)
 
 ## Installation Quick Links
@@ -75,6 +75,8 @@ Before installing Dango, you'll need:
     ```powershell
     irm https://getdango.dev/install.ps1 | iex
     ```
+
+    Windows is [experimental](windows.md#what-has-been-verified).
 
 [Full installation instructions →](installation.md){ .md-button .md-button--primary }
 

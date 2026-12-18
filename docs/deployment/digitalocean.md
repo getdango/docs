@@ -293,20 +293,36 @@ After deployment completes, verify everything is working:
 dango remote status
 ```
 
-Expected output:
+Expected output (abridged): each section is drawn in a box. `dango-web` and `caddy` show `active` and `metabase` shows `running`.
 
 ```
-Server: 143.198.xxx.xxx (nyc1, s-2vcpu-4gb)
-Status: healthy
+Server
+  IP: 143.198.xxx.xxx
+  Region: nyc1
+  Size: s-2vcpu-4gb (Standard, $24/mo)
+  Domain: data.example.com
 
-Services:
-  ✓ Dango web server (running)
-  ✓ Metabase (running)
-  ✓ Caddy (running)
-  ✓ Docker (running)
+Services
+  Service         Status
+  dango-web       active
+  caddy           active
+  metabase        running
 
-Last sync: 2 minutes ago
-Sources: 3 configured, 3 healthy
+Resources
+  CPU: 4.0%
+  RAM: 1650 MB / 3916 MB (42.1%)
+  Disk: 6120 MB / 77376 MB (7.9%), 71256 MB free
+
+Data
+  DuckDB: 24.0 MB
+
+Backups
+  Off-site: yes (Spaces my-bucket)
+  Scheduled backups: enabled (daily at 02:00 UTC)
+
+Versions
+  Installed: 1.0.15
+  ...
 ```
 
 ### 2. Check Logs

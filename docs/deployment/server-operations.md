@@ -312,7 +312,7 @@ If the droplet takes too long to power back on after resize:
 
 If `dango remote status` shows high disk usage:
 
-- Remove old dlt pipeline state: `dango remote ssh` &rarr; `rm -rf /srv/dango/project/.dlt/pipelines/*/`
+- Do not delete `/srv/dango/project/.dlt/pipelines/`: it holds how far each source has been read, and a sync without it loads rows a second time. See [Troubleshooting](../workflows/troubleshooting.md#syncs-dango-stops-to-protect-your-data).
 - Consider [resizing](#resizing-the-server) to a larger disk
 - Download and remove old backups: `dango remote ssh` &rarr; check `/srv/dango/backups/deploy/`
 

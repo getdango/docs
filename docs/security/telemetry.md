@@ -18,7 +18,7 @@ This page is about the **product's** telemetry — what Dango and the tools it r
 |---|---|---|---|
 | **dango** | UUID, version, OS, source type names | `telemetry.getdango.dev` | `dango telemetry off --provider dango` (or `--all`) |
 | **dbt-core** | OS, Python version, invocation success/duration | `fishtownanalytics.sinter-collect.com` | `dango telemetry off --provider dbt` (or `--all`), or `DBT_SEND_ANONYMOUS_USAGE_STATS=false` / `DO_NOT_TRACK=1` |
-| **dlt** | Command names, hashed pipeline names, execution times | `telemetry.scalevector.ai` | `dango telemetry off --provider dlt` (or `--all`), or `dlthub_telemetry=false` in `.dlt/config.toml` |
+| **dlt** | Command names, hashed pipeline names, execution times | `telemetry.scalevector.ai` | `dango telemetry off --provider dlt` (or `--all`), or `RUNTIME__DLTHUB_TELEMETRY=false`, `DO_NOT_TRACK=1` or `DANGO_TELEMETRY=false` |
 | **metabase** | Anonymous usage statistics | `metabase.com` | `dango telemetry off --provider metabase` (or `--all`) |
 
 The "what it sends" wording above is the same text shown in `dango telemetry status` and the `/settings/telemetry` web page — one source of truth, not three descriptions that can drift apart.
@@ -61,7 +61,9 @@ dango telemetry status
 
 Your answer is stored in `~/.dango/telemetry.json` and never asked again. Answering "no" (or hitting Ctrl-D / closed stdin) means nothing is ever sent — Dango's install ping only fires after an explicit "yes."
 
-**Environment variables:** `DO_NOT_TRACK=1` and `DANGO_TELEMETRY=0` (or any other falsy value: `f`, `false`, `n`, `no`) both suppress every Dango ping, regardless of what's stored in `~/.dango/telemetry.json` — confirmed in `is_telemetry_enabled()`. `telemetry: false` in `~/.dango/config.yml` does the same. dbt-core additionally honors `DBT_SEND_ANONYMOUS_USAGE_STATS=false` and `DO_NOT_TRACK=1` directly (dbt's own opt-out, independent of Dango's).
+**Environment variables:** `DO_NOT_TRACK=1` and `DANGO_TELEMETRY=0` (or any other falsy value: `f`, `false`, `n`, `no`) both suppress every Dango ping, regardless of what's stored in `~/.dango/telemetry.json` — confirmed in `is_telemetry_enabled()`. `telemetry: false` in `~/.dango/config.yml` does the same. dbt-core additionally honors `DBT_SEND_ANONYMOUS_USAGE_STATS=false` and `DO_NOT_TRACK=1` directly (dbt's own opt-out, independent of Dango's). `DANGO_TELEMETRY` does not affect dbt.
+
+**dlt and environment variables.** `DO_NOT_TRACK` (`1`, `true` or `yes`), `DANGO_TELEMETRY=false` and `RUNTIME__DLTHUB_TELEMETRY=false` turn dlt's telemetry off, including in CI, containers and scripts. Environment variables only turn telemetry off: they never turn on something you switched off with `dango telemetry off`. dlt decides once per process, so set them before starting Dango (and restart a running server). `dango telemetry status` reflects them.
 
 **CI is always excluded.** Dango detects common CI environment variables (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`, `BUILDKITE`, `CIRCLECI`, `TRAVIS`, `CODEBUILD_BUILD_ID`) and never sends a ping from CI, regardless of any stored consent — CI runs are the single biggest source of inflated install counts, so they're excluded unconditionally rather than relying on the same opt-out logic as everything else.
 

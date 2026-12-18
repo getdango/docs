@@ -199,7 +199,7 @@ dango sync my_source
 
 ### Full refresh loaded fewer rows
 
-Dango detected a potential data loss anomaly. The state backup is preserved at `~/.dlt/pipelines/<pipeline_name>_backup_<timestamp>/`. If the refresh was intentional (e.g., the source API now has less data), no action is needed. If unexpected, investigate the source.
+Dango detected a potential data loss anomaly. The state backup is preserved in `<project>/.dlt/pipelines/` as `<pipeline_name>_backup_<timestamp>/` (Dango 1.0.14 and earlier: `~/.dlt/pipelines/`). If the refresh was intentional (e.g., the source API now has less data), no action is needed. If unexpected, investigate the source.
 
 ### Date range flags ignored
 

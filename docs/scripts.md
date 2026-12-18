@@ -57,6 +57,10 @@ Scripts run as subprocesses. On cloud servers with runner isolation enabled, the
 | **Working directory** | Your project root (`DANGO_PROJECT_ROOT`) |
 | **Environment variables** | Local: inherited from the Dango process. Isolated cloud: only Dango's base variables and names declared for that script in `.dango/scripts.yml` |
 
+Dango sets `PYTHONIOENCODING=utf-8` for scripts, and reads their output as UTF-8. Python programs that your script starts inherit the setting. If your script captures another program's output as text, pass `encoding=` to match what that program writes.
+
+Locally, variables in the project's `.env` file are available to scripts.
+
 ### Available Environment Variables
 
 | Variable | Description | Set By |

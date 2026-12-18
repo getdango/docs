@@ -226,11 +226,13 @@ sources:
     type: google_sheets
     google_sheets:
       spreadsheet_url_or_id: "xxx"
+      range_names: ["Sheet1"]
 
   - name: sheets_work
     type: google_sheets
     google_sheets:
       spreadsheet_url_or_id: "yyy"
+      range_names: ["Sheet1"]
 ```
 
 Authenticate once for all Google Sheets sources:

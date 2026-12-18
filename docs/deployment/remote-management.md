@@ -271,7 +271,7 @@ dango remote status
 | **Server** | IP address, region, size (tier + price/mo), domain; "HTTP only (unencrypted)" when no domain is set |
 | **Services** | Status of dango-web, Caddy, Metabase |
 | **Resources** | CPU %, RAM usage/total (%), disk usage/total (%) |
-| **Data** | DuckDB database size, last sync timestamp per source |
+| **Data** | DuckDB database size. `dango remote status` shows no last-sync line (it used to print "Last sync: N/A") |
 | **Backups** | The `Off-site:` line (`yes (Spaces <bucket>)`, `NO: ...` with the reason, or `unknown`), the command to keep a local copy when it is not `yes`, and whether the daily timer is enabled |
 | **Backup** | Last backup timestamp (or a "No backups found" warning) |
 | **Versions** | Installed and recorded Dango version, Docker access state (`helper` or a warned `group (fallback)`), the `Isolation:` state, latest version on PyPI |

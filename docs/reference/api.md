@@ -26,6 +26,7 @@ REST API reference for the Dango Web UI.
 
 | Method | Path | Permission | Description |
 |--------|------|------------|-------------|
+| GET | `/api/health` | None (public) | Dango's own health, for monitoring |
 | GET | `/api/status` | None | Service health status |
 | GET | `/api/watcher/status` | None | File watcher status |
 | GET | `/api/health/platform` | None | Comprehensive platform health |
@@ -220,6 +221,24 @@ REST API reference for the Dango Web UI.
 ## Endpoint Details
 
 ### Health & Status
+
+#### GET /api/health
+
+Dango's own health, for uptime monitors and load balancers. It needs no sign-in and returns no versions, paths or error text.
+
+```json
+{
+  "status": "ok",
+  "components": { "dango": "ok", "metabase": "ok", "docker": "ok" }
+}
+```
+
+- It answers **200** whenever the web server is up, even if Metabase is not. To alert on dashboards, check that `components.metabase` is `"ok"`.
+- `metabase` is `ok`, `starting`, `unavailable` or `unknown`. `docker` is `ok`, `unavailable`, `not_applicable` or `unknown`.
+- Component results are cached briefly (Metabase 5 seconds, Docker 15 seconds).
+- Use **GET**. `HEAD` and `OPTIONS` answer 405.
+
+Signed-in users can also reach Metabase's own health check at `/metabase/api/health`.
 
 #### GET /api/status
 

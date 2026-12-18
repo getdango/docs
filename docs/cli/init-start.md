@@ -141,6 +141,9 @@ Dango will create:
 Proceed? (y/N): y
 ```
 
+!!! warning "Not in your home folder"
+    `dango init` refuses to make a project in your home folder, at the top of a file system, or in or around dlt's own folder (`~/.dlt` or `DLT_DATA_DIR`). `--force` does not override this, and nothing is changed. Run `dango init` in a folder of its own. A project made in the home folder by an earlier version is refused at every sync (`project_in_shared_dlt_folder`); see [Troubleshooting](../workflows/troubleshooting.md#sync-stopped-the-project-is-in-your-home-folder).
+
 ### Force Reinitialize
 
 Reinitialize an existing project:

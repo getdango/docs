@@ -185,8 +185,8 @@ SELECT * FROM raw_my_google_sheets.sales_data LIMIT 10;
     - For large datasets, consider exporting to CSV and using the [CSV source](csv-files.md) instead
     - Empty sheets and sheets with only a header row are automatically skipped
 
-!!! tip "Deduplication"
-    Since Google Sheets uses full reload, consider using `latest_only` dedup mode if you add the source to a schedule. See [Deduplication](deduplication.md) for details.
+!!! tip "Duplicates"
+    Google Sheets uses a full reload, so each sync replaces the table with what the sheet holds. Duplicate rows in the sheet stay in the raw table; filter them in a staging model. See [Deduplication](deduplication.md).
 
 ---
 

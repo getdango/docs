@@ -100,38 +100,13 @@ LIMIT 5;
 Raw tables store data as-loaded from sources:
 - dlt handles incremental loading where supported
 - Use `dango sync --full-refresh` to reload all data if needed
-- Deduplication is applied during ingestion (see below)
+- Duplicate handling at load depends on the source's write mode (see below)
 
 ---
 
-## Deduplication Strategies
+## Duplicate Records
 
-Dango supports four deduplication strategies that control how duplicate records are handled during ingestion. Configure this per source in `sources.yml`:
-
-```yaml
-sources:
-  - name: orders
-    type: csv
-    csv:
-      deduplication_strategy: latest_only
-      primary_key: order_id
-      timestamp_column: updated_at
-```
-
-### Strategy Reference
-
-| Strategy | Behavior | Use When |
-|----------|----------|----------|
-| **`none`** | No deduplication. All records are kept, including duplicates. | Data is pre-deduplicated or duplicates are acceptable. |
-| **`latest_only`** | Keeps only the most recent record per primary key (based on timestamp column). | You want current state only (e.g., latest customer info). |
-| **`append_only`** | Appends all new records. No updates or deletes. | You need a complete event log (e.g., transactions, clicks). |
-| **`scd_type2`** | Slowly Changing Dimension Type 2. Tracks historical changes with `valid_from`/`valid_to` columns. | You need full change history (e.g., price changes, status transitions). |
-
-!!! tip "Choosing a strategy"
-    - Start with **`latest_only`** for most dimension tables (customers, products)
-    - Use **`append_only`** for event/fact tables (orders, page views)
-    - Use **`scd_type2`** only when you need to query historical state at a point in time
-    - Use **`none`** for one-time loads or pre-processed data
+How a sync writes rows is decided by the source: `merge` updates rows with the same primary key, `replace` rewrites the table, and `append` adds rows. Dango has no `deduplication` setting that changes how rows are loaded. To keep one row per key in the layers above, add the filter in a staging model; to keep change history, use a dbt snapshot. See [Deduplication](../data-sources/deduplication.md).
 
 ### Schema Naming Conventions
 

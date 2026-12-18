@@ -308,11 +308,11 @@ dango serve [OPTIONS]
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `--host` | TEXT | `0.0.0.0` | Bind address |
+| `--host` | TEXT | `0.0.0.0` (`127.0.0.1` on a cloud server, or when authentication is disabled) | Bind address |
 | `--port` | INTEGER | config or 8800 | Port |
 | `--workers` | INTEGER | 1 | Number of uvicorn workers |
 
-Unlike `dango start`, this binds to all interfaces, runs in the foreground, and skips browser/file-watcher.
+Unlike `dango start`, which listens on `127.0.0.1`, this listens on the network by default (except in the two cases above), runs in the foreground, and skips the browser and file watcher.
 
 ---
 
@@ -467,6 +467,8 @@ Validate project configuration and setup.
 ```bash
 dango validate
 ```
+
+Among other things, it reports duplicate source names, unknown keys inside a source block, a missing credential variable (the one named in `sources.yml`), and generated staging files left over from a renamed or removed source.
 
 No additional options. Checks project structure, config files, source configs, dbt setup, database connectivity, dependencies, and file permissions.
 
@@ -638,6 +640,8 @@ No additional options.
 
 Remove orphaned tables from DuckDB.
 
+Only the `raw` schema and schemas starting with `raw_` are considered, and a table is dropped only when the warehouse holds a record that Dango loaded a table of that name. Other tables are listed as "Kept", with the statement to remove them yourself. Read the list before you confirm, especially before using `--yes`. Leftover staging files are listed with the command that deletes them; nothing outside the warehouse is deleted automatically.
+
 ```bash
 dango db clean [OPTIONS]
 ```
@@ -666,6 +670,8 @@ User authentication and access management. See the [Auth Commands](auth-commands
 dango auth enable
 dango auth disable
 ```
+
+While authentication is disabled, `dango web` and `dango serve` listen on `127.0.0.1` only unless you pass `--host`.
 
 ### dango auth status
 
@@ -1275,8 +1281,8 @@ dango web [OPTIONS]
 
 | Option | Description |
 |--------|-------------|
-| `--host TEXT` | Host to bind to |
-| `--port INTEGER` | Port to bind to |
+| `--host TEXT` | Host to bind to (default `0.0.0.0`; `127.0.0.1` when authentication is disabled) |
+| `--port INTEGER` | Port to bind to (default `8080`) |
 | `--reload` | Enable auto-reload (development) |
 
 [:octicons-arrow-right-24: Full guide](other-commands.md#dango-web)
@@ -1288,7 +1294,7 @@ dango web [OPTIONS]
 | Code | Meaning |
 |------|---------|
 | `0` | Success |
-| `1` | Error (check output for details) |
+| `1` | Error (check output for details). `dango sync` also returns 1 when the dbt transform fails: see [When a Sync Reports Failure](source-sync.md#when-a-sync-reports-failure) |
 
 ---
 

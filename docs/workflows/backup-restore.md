@@ -79,6 +79,10 @@ dango backup restore ./path/to/archive.tar.gz
 
 See [Local Backup](../cli/other-commands.md#local-backup) for full details.
 
+!!! warning "Only restore archives you trust"
+    A backup archive replaces your project's files and data. Restore only archives that you made yourself and that have stayed under your control.
+
+
 ### Component-Specific Backups
 
 #### DuckDB Database
@@ -356,15 +360,15 @@ Some files can be excluded from **manual local backups** (they are regenerable o
 *.log
 *.tmp
 __pycache__/
-.dlt/pipelines/        # Can be regenerated (but slows restore — re-syncs from scratch)
+.dlt/pipelines/        # Saved sync positions: NOT regenerable. Dango's own backups leave it out; see the note below
 dbt/target/            # Compiled artifacts
 dbt/logs/              # dbt logs
 .dango/state/          # Runtime state (locks, sync status)
 .dango/dev/            # Dev mode artifacts
 ```
 
-!!! note "Cloud backups include `.dlt/pipelines/`"
-    Dango's automated cloud backups include pipeline state for faster restores. If you exclude it from manual backups, the next sync will do a full refresh instead of incremental — slower but not destructive.
+!!! note "Saved sync positions are not in Dango's backups"
+    `.dlt/pipelines/` holds how far each source has been read. Dango's local and cloud backups leave it out. After a restore, Dango sets the current folder aside, so the first sync of each incremental source starts from the beginning and can store rows twice in tables that add rows each sync. Dango prints a note when that happens. Run `dango sync <source> --full-refresh` afterwards if the source can still return its full history. See [Troubleshooting](troubleshooting.md#after-a-restore-the-first-sync-starts-from-the-beginning). If a restore is interrupted, syncs are refused until it is finished: see [a restore did not finish](troubleshooting.md#sync-stopped-a-restore-did-not-finish).
 
 ---
 

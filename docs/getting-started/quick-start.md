@@ -28,6 +28,8 @@ Run the install script to set up your project:
     irm https://getdango.dev/install.ps1 | iex
     ```
 
+    Windows is [experimental](windows.md#what-has-been-verified). The walkthrough below uses `dango start`, which has not been verified on Windows.
+
 The installer will:
 
 - Create a project directory
@@ -72,18 +74,10 @@ dango source add
 Follow the prompts:
 
 1. Select **File Import (CSV, JSON, Parquet)** as the source type
-2. Provide a path to your data file (CSV, JSON, or Parquet)
-3. Give it a descriptive name (e.g., `sales_data`)
+2. Give it a name (for example `sales_data`)
+3. Choose the directory that holds your data files, and a file pattern
 
-**Example:**
-
-```bash
-$ dango source add
-? Select source type: File Import (CSV, JSON, Parquet)
-? File path: /path/to/your/data.csv
-? Source name: sales_data
-✓ Source 'sales_data' added successfully
-```
+Put your CSV, JSON, JSONL or Parquet files in that directory. All matching files are combined into one raw table.
 
 Your `sources.yml` will look like this:
 
@@ -93,7 +87,8 @@ sources:
   - name: sales_data
     type: local_files
     local_files:
-      file_path: /path/to/your/data.csv
+      directory: data/uploads/sales_data
+      file_pattern: "*"
 ```
 
 ### Option B: Stripe (API Integration)
@@ -150,7 +145,7 @@ $ dango sync
 [18:30:45] Starting sync for all sources...
 [18:30:46] → sales_data: Extracting data...
 [18:30:47] → sales_data: Loading to DuckDB...
-[18:30:48] → sales_data: 1,234 rows loaded
+[18:30:48] ✓ Synced sales_data: 1,234 rows in the tables this sync loaded (1s)
 [18:30:49] Running dbt transformations...
 [18:30:51] ✓ 3 models completed successfully
 [18:30:51] ✓ Sync completed in 6.2s

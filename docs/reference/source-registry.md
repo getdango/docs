@@ -133,11 +133,11 @@ sources:
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `source_module` | string | -- | Python module name (required) |
+| `source_module` | string | -- | Python module name: a file name in `custom_sources/` without `.py`, or an installed module (required unless discovered from `custom_sources/`) |
 | `source_function` | string | -- | Function name to call (required) |
 | `function_kwargs` | dict | `{}` | Arguments passed to the source function |
 | `pipeline_name` | string | source name | Custom pipeline name |
-| `dataset_name` | string | source name | Custom dataset name |
+| `dataset_name` | string | `raw_<source name>` | DuckDB schema the source loads into |
 
 #### CSV Files (`csv`)
 
@@ -172,14 +172,13 @@ sources:
       range_names:
         - Monthly Budget
         - Quarterly Forecast
-      deduplication: latest_only
 ```
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `spreadsheet_url_or_id` | string | -- | Spreadsheet URL or ID (required) |
 | `range_names` | list[string] | -- | Sheet/tab names to load (required) |
-| `deduplication` | enum | `latest_only` | Dedup strategy: `none`, `latest_only`, `append_only`, `scd_type2` |
+| `deduplication` | enum | `latest_only` | Accepted but not used. See [Deduplication](../data-sources/deduplication.md). |
 
 #### Facebook Ads (`facebook_ads`) :white_check_mark:{ title="Wizard enabled" }
 
@@ -190,7 +189,7 @@ sources:
   - name: facebook_marketing
     type: facebook_ads
     facebook_ads:
-      account_id: 123456789
+      account_id: act_123456789
       access_token_env: FB_ACCESS_TOKEN
       initial_load_past_days: 30
 ```

@@ -262,6 +262,9 @@ When the archive does not contain secrets, the command prints the names to re-en
 
 ## Restoring from Backup
 
+!!! warning "Only restore archives you trust"
+    A backup archive replaces your project's files and data. Restore only archives that you made yourself and that have stayed under your control.
+
 !!! danger "Destructive Operation"
     Restoring from a backup **overwrites all current data** on the server, including the DuckDB warehouse, Metabase configuration and auth database. Secrets (`.env`, `.dlt/secrets.toml`) are never restored from an archive. This cannot be undone.
 
@@ -288,6 +291,30 @@ A successful restore prints `Restore complete.`, any warnings the restore produc
 | `--from-local` | Upload a local backup file to the server and restore from it |
 
 A Spaces backup name may contain only alphanumeric characters, hyphens, underscores, and dots.
+
+### Restore and running syncs
+
+A server restore (`dango remote backup restore`, `dango remote rollback`) takes every source's sync lock on the server before it stops or changes anything, and holds the locks until the project files are written.
+
+- If a sync is running on the server, the restore stops, changes nothing, and names the source and the process: `On the server: A sync of '<source>' is running (process <id>, started <time>). Wait for it to finish (or stop that process), then run the restore again. Nothing was restored.` Wait for the sync to finish, then run the restore again.
+- A sync started while the restore runs is refused for that source and loads nothing; run it again when the restore has ended.
+- The locks are let go if the restore fails or your connection drops.
+- A server whose Dango is older than 1.0.15 has no sync locks: the restore runs as before and warns that running syncs could not be checked. If one ran during the restore, rows can be missing for good: run `dango sync <source> --full-refresh` for that source. A restore of a Spaces backup uses the server's own code, so it checks only once the server is upgraded.
+- A sync that has finished loading and is only doing follow-up work (staging cleanup, model generation) holds no source lock and is not covered by this check.
+
+After a restore brings back the warehouse, Dango warns that the next sync can load duplicate rows (see [`dango backup restore`](../cli/other-commands.md#dango-backup-restore)).
+
+A `dbt/models/staging/sources_<source>.yml` file brought back from an older backup is recognised if Dango wrote it and you did not edit it, so later syncs can still add new tables to it.
+
+### If a server restore does not finish
+
+A server restore writes a marker (`.dango/state/restore_incomplete.json` on the server) before it changes the first project file and removes it after its last step. If your computer is killed or the connection is lost in between, the marker stays. Syncs on the server are then refused with "A restore of this server ... did not finish", and `dango remote status` shows "Restore not finished" in red. From your computer, run the restore again, or run `dango remote rollback --backup <path>` with the safety backup path the message prints. See [a restore did not finish](../workflows/troubleshooting.md#sync-stopped-a-restore-did-not-finish).
+
+### If your computer drops out of a restore
+
+A restore, rollback, push or backup stops the web app and Metabase on the server and starts them again at the end. If your computer goes to sleep, the terminal closes or the network drops part-way, the server starts them again by itself about 10 minutes after the last progress, once no Dango step is still running there (it waits up to 2 hours for a long step). If that safety timer cannot be set up, the command says so and names `dango remote repair`.
+
+If your computer was only asleep and wakes after the server started the site again, the command stops before its next step and says so, instead of copying files under the running site; a backup finished during that pause is not kept. A restore stopped this way may be only partly applied (for example the project files restored but not Metabase). Run `dango remote status`, then run the command again.
 
 ### Restore refuses when Metabase has no volume
 

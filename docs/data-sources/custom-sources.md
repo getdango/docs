@@ -893,6 +893,7 @@ Run as standalone dlt script first, then integrate with Dango.
 
 ## Next Steps
 
+- **[Custom Incremental Sources](custom-incremental.md)** - Keep track of what has been loaded, and parse documents safely
 - **[REST API](rest-api.md)** - Connect any REST API without writing Python
 - **[Database Sources](database-sources.md)** - Connect to SQL databases
 - **[Source Catalog](source-catalog.md)** - See all wizard-enabled sources

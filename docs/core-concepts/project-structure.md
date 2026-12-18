@@ -154,10 +154,6 @@ sources:
     csv:
       directory: ./data/uploads
       file_pattern: "orders_*.csv"
-      deduplication_strategy: latest_only
-      primary_key: order_id
-      timestamp_column: created_at
-      timestamp_sort: desc
 
   # Stripe API source
   - name: stripe_payments
@@ -210,11 +206,14 @@ The `.dlt/` directory contains dlt pipeline configuration.
 ```
 .dlt/
 ├── config.toml       # Pipeline settings (destination, etc.)
-└── secrets.toml      # API keys, OAuth tokens (git-ignored)
+├── secrets.toml      # API keys, OAuth tokens (git-ignored)
+└── pipelines/        # Saved sync positions and waiting rows (created by Dango, never committed)
 ```
 
 **What to commit**: `config.toml`
-**What to ignore**: `secrets.toml`
+**What to ignore**: `secrets.toml`, `pipelines/`
+
+`pipelines/` holds how far each source has been read. It is specific to this project (Dango 1.0.14 and earlier kept it in `~/.dlt/pipelines`, shared by every project on the computer). It is not part of Dango's backups, so copying or moving a project without it makes the next plain sync of a source with tables that add rows each sync stop, with a message that names `dango sync <source> --full-refresh` (on a cloud server this check is off; see [Limitations](../reference/limitations.md#sync-positions-and-restores-in-1015)). Do not delete it. See [Troubleshooting](../workflows/troubleshooting.md#syncs-dango-stops-to-protect-your-data).
 
 ---
 
@@ -431,6 +430,8 @@ models:
 dbt DuckDB connection configuration.
 
 **Location**: `dbt/profiles.yml`
+
+Dango's own `.gitignore` keeps this file out of version control, so a git clone of a project has none. `dango sync` and `dango run` recreate it from the `profile:` in `dbt/dbt_project.yml` (they print `Recreated dbt/profiles.yml`); the web upload, scheduler, MCP and file watcher do the same before they start dbt. A file or link already there is never replaced, and `dango validate` and `dango sync --dry-run` only report it. Dango refuses, without writing, when `dbt/dbt_project.yml` is missing, is not valid YAML or does not name a plain profile (letters, digits and `_`). A hand-edited name that YAML reads as a boolean or null when unquoted (`profile: yes`, `on`, `true`, `null`) is one of these: quote it in `dbt_project.yml`, or write `dbt/profiles.yml` yourself. If the file cannot be written (for example a read-only `dbt/` folder), `dango sync` and `dango run` stop and say so.
 
 **Auto-generated content**:
 ```yaml

@@ -54,25 +54,22 @@ sources:
     enabled: true
     rest_api:
       base_url: "https://api.example.com"
-      headers:
-        Authorization: "Bearer ${MY_API_TOKEN}"
-      resources:
-        - name: users
-          endpoint: /users
-          method: GET
-        - name: orders
-          endpoint: /orders
-          method: GET
+      auth_type: bearer
+      auth_token_env: MY_API_TOKEN
+      endpoints:
+        - path: /users
+          name: users
+        - path: /orders
+          name: orders
           params:
             status: completed
 ```
 
 ### Step 2: Add Credentials
 
-```toml
-# .dlt/secrets.toml
-[sources.rest_api]
-MY_API_TOKEN = "your-api-token-here"
+```bash
+# .env
+MY_API_TOKEN=your-api-token-here
 ```
 
 ### Step 3: Sync
@@ -83,19 +80,18 @@ dango sync my_api
 
 ### Pagination Support
 
-For paginated APIs:
+For paginated APIs, dlt detects the pagination style when you leave `paginator` out. To set it yourself:
 
 ```yaml
-rest_api:
-  base_url: "https://api.example.com"
-  resources:
-    - name: users
-      endpoint: /users
-      pagination:
-        type: page_number  # or: offset, cursor
-        param: page
-        start: 1
+endpoints:
+  - path: /users
+    name: users
+    paginator:
+      type: page_number
+      page_param: page
 ```
+
+See [REST API: Pagination Types](../data-sources/rest-api.md#pagination-types).
 
 ---
 
@@ -185,7 +181,7 @@ sources:
     type: dlt_native
     enabled: true
     dlt_native:
-      source_module: "custom_sources.my_api"
+      source_module: "my_api"
       source_function: "my_api_source"
 ```
 
@@ -287,7 +283,7 @@ sources:
     type: dlt_native
     enabled: true
     dlt_native:
-      source_module: "custom_sources.hubspot_contacts"
+      source_module: "hubspot_contacts"
       source_function: "hubspot_contacts_source"
 ```
 

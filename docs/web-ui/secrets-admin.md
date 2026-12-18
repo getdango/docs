@@ -27,7 +27,7 @@ A table of all configured environment variables:
 2. Enter the **Key** (variable name) and **Value** in the modal.
 3. Click **Save**.
 
-The variable is written to the project's `.env` file with restrictive permissions (mode 0600).
+The variable is written to the project's `.env` file with restrictive permissions (mode 0600). Windows does not enforce these permission bits; there the file is protected by the folder's permissions (ACLs).
 
 #### Editing a Variable
 
@@ -115,7 +115,9 @@ Read-only display of your email, role badge, and membership date. Contact an adm
 3. Confirm the new password.
 4. Click **Change Password**.
 
-On success, all existing sessions are invalidated and you're redirected to the login page.
+On success, all existing sessions are invalidated and you're redirected to the login page. All of your API keys stop working too. The new password, the end of your sessions and the revoking of your API keys are saved together in one step: if the save fails, you see "The password was not changed. Nothing was changed; try again." and your old password, sessions and API keys stay as they were. The new password must differ from the current one and pass the [password policy](../security/authentication.md#password-policy). A wrong current password counts as a failed sign-in (see [Brute-Force Protection](../security/authentication.md#brute-force-protection)).
+
+An open live-updates connection of the dashboard (sync progress and activity messages) is closed when your sign-in ends: after a password change, a logout, a deactivated account or revoked sessions or API key. The page retries every few seconds and reconnects after you sign in again.
 
 ### Active Sessions
 

@@ -4,6 +4,9 @@
 
 Complete catalog of all 35 data sources supported by Dango, grouped by category.
 
+
+See [Connector Status](connector-status.md) for what has been checked for each connector.
+
 ---
 
 ## Overview

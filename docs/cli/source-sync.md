@@ -164,6 +164,10 @@ dango source edit chess         # Edit with focus hint
 !!! tip
     Set the `EDITOR` environment variable to your preferred editor: `export EDITOR=vim`
 
+`dango source edit` checks the file before saving it. An edit that is valid YAML but not a valid `sources.yml` (for example `type: local_file`) is not saved: the command says what is wrong and leaves the original file as it was.
+
+Source names are not case-sensitive (`Sales` is stored as `sales`), and two sources cannot share a name. A `sources.yml` with a repeated name (including names that differ only in case) fails to load with a message naming the duplicated names; run `dango source edit` and rename one entry. `dango validate` reports the duplicate directly.
+
 ---
 
 ## Syncing Data
@@ -218,6 +222,16 @@ dango sync
 dango sync stripe_payments
 ```
 
+### When a Sync Reports Failure
+
+`dango sync` exits with status 1 when:
+
+- a source fails to load;
+- some files of a local files source cannot be read (the source is recorded as `partial`, and dbt is held back for it until the file is fixed or removed);
+- the dbt transform fails or skips models, even though the data loaded. A failed test that causes models to be skipped counts. Failed tests that do not stop the build are listed, and the sync still succeeds.
+
+A failed transform is reported once, with the reason and one `Suggested fix:` line. Run `dango run` for the full dbt output, or read `dbt/logs/dbt.log`.
+
 ### Incremental Loading
 
 By default, syncs use incremental loading — only fetching new data since the last sync. Override the start date:
@@ -247,7 +261,38 @@ dango sync --full-refresh
 ```
 
 !!! warning
-    Full refresh deletes existing data before reloading. For large sources, this can take significant time and API quota.
+    A full refresh replaces the source's tables with what the source returns now, so rows it can no longer return are lost. For large sources, it can take significant time and API quota.
+
+For a database or API source with tables that are appended to or merged, the reload goes into a separate staging area first. The old tables are replaced together only after it succeeds. Your indexes on the replaced tables are made again in the same step. If the new rows break an index (for example a `UNIQUE` index), or no longer have a column it uses, the refresh fails and changes nothing; the message names the index and gives the `DROP INDEX` statement that removes it. For file sources, see [Local Files](../data-sources/local-files/index.md#what-a-full-refresh-does). A full refresh is also the way on when Dango stops a plain sync to protect your data (no saved sync position, a moved `dataset_name`, a load that failed part-way): see [Troubleshooting](../workflows/troubleshooting.md#syncs-dango-stops-to-protect-your-data).
+
+### Staging Model Failures
+
+If a source's data loads but its staging models cannot be generated, the sync still counts as a success and the exit code does not change. The reason is printed and saved in the sync history, and the source's history in the Web UI shows it in a yellow row.
+
+### Row Counts in Sync Messages
+
+The number in a sync message is the row count, after the sync, of the tables this sync loaded into. It is not the number of rows this run added. A table the sync did not load into (for example an append table that got no new rows) is not counted, so the number can be lower than the total the source holds. The messages read "N rows in the tables this sync loaded" (CLI, activity log, schedule log, Slack "Rows in the tables this sync loaded" and the source history column header). The value stored in the history is unchanged.
+
+### Time Limits
+
+A sync never limits itself. A limit applies only when something else starts the sync for you.
+
+| How the sync was started | Limit |
+|--------------------------|-------|
+| `dango sync` in a terminal (macOS, Linux and Windows) | None. Press Ctrl+C to stop it. |
+| MCP `run_sync` | None |
+| Web UI, including the first sync after a deploy | 60 minutes |
+| File watcher | 60 minutes |
+| [Schedule](../scheduling-monitoring/scheduled-syncs.md) | `timeout_minutes`, 60 by default |
+| `dango remote sync` and MCP `remote_sync` | 60 minutes for the whole command (load, dbt and the steps after it), enforced on the server, with or without `--wait`; it cannot be raised |
+
+At the limit the sync and the processes it started are stopped. On macOS and Linux the sync is first asked to stop, and is killed if it has not ended after 60 seconds. On Windows it is ended at once.
+
+### One Sync per Source at a Time
+
+Two syncs of the same source cannot run at once (a double click on Sync, a schedule, `dango sync`, the file watcher or an agent). A second start fails at once for that source, loads and changes nothing, and says that a sync of the source is already running, with that process's ID and start time. Other sources in the same run still sync. Run it again when the first sync has finished. The file watcher, and a file upload that asked for a sync, run the refused source again by themselves, once, when its sync has ended; a click on Sync in the Web UI is not repeated. The guard is released when the syncing process ends, however it ends.
+
+Syncs of two dlt sources that share a `pipeline_name` also do not run at the same time. The second says so and waits up to 300 seconds for the first to finish; if the first is still running then, the second is refused with `already_running` and changes nothing. See [Troubleshooting](../workflows/troubleshooting.md#a-sync-waits-for-another-source-then-is-refused).
 
 ### Dev Mode
 
