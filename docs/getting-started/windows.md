@@ -9,7 +9,15 @@ Installing and using Dango on Windows with PowerShell.
 
 ## What Has Been Verified
 
-Windows support in 1.0.15 has automated checks, but has not yet been run by hand on a real Windows computer. The checks run on GitHub's Windows Server image (not a Windows 10 or 11 desktop) with Python 3.12, and cover:
+Windows support in 1.0.15 was run by hand once, on one computer: Windows 11 Home, Windows PowerShell 5.1, Python 3.12.10, with Docker Desktop. Dango was installed from a GitHub zip of the 1.0.15 code (not with `install.ps1`). On that computer these steps worked:
+
+- `dango init` in a new empty folder
+- adding and syncing a CSV source, `dango run`, and a re-sync after editing the file (exact rows afterwards)
+- `dango start` with Docker Desktop running: the web UI, sign-in, the health check and Metabase came up, and `dango stop` freed the port
+- a sync killed by force (`Stop-Process -Force`) shortly after loading began: the next sync left exactly the right rows, none missing and none repeated (1,000,000 rows)
+- Ctrl+C during a large load: it stopped promptly with no traceback, and the next sync left exactly the right rows
+
+Other Windows versions, Python 3.11 and 3.13, ARM64, PowerShell 7 and sources other than CSV (for example Google Sheets and OAuth sources) have not been run by hand. Automated checks also run on GitHub's Windows Server image with Python 3.12, and cover:
 
 - running `install.ps1` from Windows PowerShell with the answers supplied automatically, including the folder the global option adds to `PATH`
 - `dango init`
@@ -20,9 +28,9 @@ Windows support in 1.0.15 has automated checks, but has not yet been run by hand
 
 **Not covered by an automated Windows test:**
 
-- Docker Desktop and Metabase: `dango start`, dashboards, the dbt docs site, stop and restart
-- the installer's interactive prompts
-- pressing Ctrl+C during a real file load, closing the console window, or logging off during a sync
+- dashboards and the dbt docs site on Windows beyond the single hand run above (it started Metabase and the docs container and stopped them), and restart
+- `install.ps1` and the installer's interactive prompts run by hand
+- closing the console window, or logging off during a sync
 - a long sync being stopped at its time limit
 - who can read secret files such as `.env` and `.dlt/secrets.toml`
 - `dango remote` commands run from Windows against a real server
@@ -107,7 +115,7 @@ Check that `dango.exe` is there, then add that folder to your `PATH` ("Edit envi
 
 - **Deploying does not run on Windows itself.** `dango deploy` and `dango remote push` send files with `rsync`, which Windows does not provide. They stop before creating or changing anything. Run them from WSL (Windows Subsystem for Linux), macOS or Linux.
 - **Stopping a sync at its time limit ends it at once.** macOS and Linux first ask the sync to stop. See [Time Limits](../cli/source-sync.md#time-limits).
-- **Closing the console window** is expected to end what was started from it, without the clean-up that Ctrl+C runs (not yet tested on a real Windows computer). See [Limitations](../reference/limitations.md#known-issues-in-1015).
+- **Closing the console window** is expected to end what was started from it, without the clean-up that Ctrl+C runs (not tested: the hand run force-killed a sync but did not close a console window). See [Limitations](../reference/limitations.md#known-issues-in-1015).
 - **File permissions.** Dango creates files that hold secrets with owner-only permission bits (mode `0600`) on macOS and Linux. Windows does not enforce those bits: the files are protected by the permissions (ACLs) they inherit from their folder. Keep your project in a folder only you can read, for example under your user profile.
 - **PowerShell commands.** Examples in these docs that use `source venv/bin/activate` become `.\venv\Scripts\Activate.ps1`.
 

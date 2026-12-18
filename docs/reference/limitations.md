@@ -28,8 +28,8 @@ Things you can hit in Dango 1.0.15 that are understood and not fixed in this rel
 | Issue | What to do |
 |---|---|
 | **A `dango sync` run in a terminal, and a sync started through MCP, have no time limit.** Syncs started by the web UI, a schedule, the file watcher or `dango remote sync` are limited (see [Time Limits](../cli/source-sync.md#time-limits)). | If a sync hangs, stop it yourself. |
-| **Windows: closing the console window, logging off or shutting down during a sync ends it at once,** without the clean-up that Ctrl+C runs. This has not been tested on a real computer. In automated tests of a similar abrupt process exit, committed data stayed intact; on rare occasions Windows reported an access violation (`0xC0000005`) as the process ended. | Stop a sync with Ctrl+C and wait for it to finish before closing the window. If it was closed, run the sync again and check the tables. |
-| **Windows: services started from a console window stay attached to it,** so closing the window is expected to stop the web server and file watcher. This has not been tested on a real computer. | Leave the window open while you use Dango, and start it again if it was closed. |
+| **Windows: closing the console window, logging off or shutting down during a sync ends it at once,** without the clean-up that Ctrl+C runs. This has not been tested on a real computer (the hand run force-killed a sync, and the next sync left exactly the right rows, but it did not close a console window). In automated tests of a similar abrupt process exit, committed data stayed intact; on rare occasions Windows reported an access violation (`0xC0000005`) as the process ended. | Stop a sync with Ctrl+C and wait for it to finish before closing the window. If it was closed, run the sync again and check the tables. |
+| **Windows: services started from a console window stay attached to it,** so closing the window is expected to stop the web server and file watcher. This has not been tested by closing a window on a real computer. | Leave the window open while you use Dango, and start it again if it was closed. |
 | **Windows: a failure at the instant the loading library (`dlt`) replaces one of its state files can duplicate rows** on the next sync, without a warning. | After a Windows sync that failed or was killed, check row counts. If rows are doubled, run `--full-refresh` for a source that can still return all its data. |
 | **Windows: file paths returned by the MCP model tools use backslashes.** | If your script compares paths, convert the separators first. |
 | **Windows: `dango stop` cannot find a web server whose `.dango/web.pid` file is missing,** and the next `dango start` says the port "is in use, and Dango could not identify the program using it". | End that Python process in Task Manager (or set another `platform.port`), then run `dango start`. |
@@ -111,7 +111,7 @@ Things to know about the saved sync position of each source (see [Troubleshootin
 
 **Dango 1.0.14 does not support Windows.** The PowerShell installer failed in testing, and the web app and several local commands use calls that exist only on Unix, so installing by hand does not make it work.
 
-**Windows support in 1.0.15 is experimental** and has not yet been run by hand on a real Windows computer. See [Windows](../getting-started/windows.md#what-has-been-verified) for what automated tests cover and what does not run there.
+**Windows support in 1.0.15 is experimental.** It was run by hand once, on Windows 11 Home with Python 3.12 and Docker Desktop (init, a CSV source, sync, `dango start` with Metabase, `dango stop`, a forced kill and Ctrl+C mid-sync). Other Windows versions, Python versions, ARM64, PowerShell 7, `install.ps1` and sources other than CSV have not been run by hand. See [Windows](../getting-started/windows.md#what-has-been-verified) for what automated tests cover and what does not run there.
 
 ## What this page doesn't cover
 

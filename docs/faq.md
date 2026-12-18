@@ -55,7 +55,7 @@ See [Installation](getting-started/installation.md) for full details.
 
 ### Does Dango work on Windows?
 
-Windows support is experimental in 1.0.15; 1.0.14 does not support Windows. Automated tests cover installation, CSV syncs, `dango run` and the web server on a Windows Server image, but not a Windows 10 or 11 desktop, Docker, Metabase or `dango start`. `dango deploy` and `dango remote push` do not run on Windows itself. See [Windows](getting-started/windows.md).
+Windows support is experimental in 1.0.15; 1.0.14 does not support Windows. Automated tests cover installation, CSV syncs, `dango run` and the web server on a Windows Server image. One hand run on Windows 11 Home (Python 3.12, Docker Desktop, installed from a zip) covered init, a CSV source, sync, `dango start` with Metabase, a forced kill and Ctrl+C; other Windows versions, `install.ps1` run by hand and other sources are not verified. `dango deploy` and `dango remote push` do not run on Windows itself. See [Windows](getting-started/windows.md).
 
 ### Why do I need Docker?
 

@@ -164,7 +164,7 @@ The bootstrap installer creates a project directory, sets up a virtual environme
     ```
 
 !!! warning "Windows is experimental"
-    The PowerShell installer is covered by automated tests on a Windows server image, not on a Windows 10 or 11 desktop. See [Windows](windows.md). If it fails, use the [manual installation](#manual-installation) steps with Python 3.11, 3.12 or 3.13.
+    The PowerShell installer is covered by automated tests on a Windows server image; it has not been run by hand on a Windows 10 or 11 desktop (a hand run on Windows 11 installed Dango from a zip instead). See [Windows](windows.md). If it fails, use the [manual installation](#manual-installation) steps with Python 3.11, 3.12 or 3.13.
 
 Behind a corporate proxy or a TLS-inspecting firewall? Read [Restricted Networks](../guides/restricted-networks.md) first.
 
