@@ -28,7 +28,7 @@ Other Windows versions, Python 3.11 and 3.13, ARM64, PowerShell 7 and sources ot
 
 **Not covered by an automated Windows test:**
 
-- dashboards and the dbt docs site on Windows beyond the single hand run above (it started Metabase and the docs container and stopped them), and restart
+- dashboards and the dbt docs site on Windows beyond the single hand run above (Metabase answered on its port and the docs container was created; no Dango container was still running after `dango stop`), and restart
 - `install.ps1` and the installer's interactive prompts run by hand
 - closing the console window, or logging off during a sync
 - a long sync being stopped at its time limit
